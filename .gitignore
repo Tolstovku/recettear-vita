@@ -1,0 +1,17 @@
+# made by build.sh, partly from your own game copy: never commit
+/out/
+/third_party/sse2neon/
+__pycache__/
+*.pyc
+.DS_Store
+
+# builds and tests
+/tests/build/
+/build/
+*.o
+*.d
+*.velf
+*.vpk
+
+# personal editor settings
+/.vscode/

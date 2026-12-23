@@ -1,0 +1,24 @@
+// Source of surface_wvp_gxp.h. Same outputs as surface_v (the
+// CPU-projected passthrough), but the clip position and fog are computed here.
+// Inputs: stream 0 = persistent x,y,z,u,v (20 bytes, stride 20);
+//         stream 1 = per-vertex lit colour scale.rgba, bias.rgb (32 bytes).
+// Row-vector convention, matching room.c: p[k] = x*wvp[k] + y*wvp[4+k] + z*wvp[8+k] + wvp[12+k].
+void main(float3 position : POSITION, float2 uv : TEXCOORD0,
+          float4 scale : TEXCOORD1, float4 offset : TEXCOORD2,
+          uniform float4x4 wvp,          // CPU float[16], row-major as stored
+          uniform float4 fog_params,     // start, end, enabled (0/1), step (end==start ? 1 : 0)
+          uniform float4 fog_color,      // rgb from stage_fog.argb / 255, a unused
+          out float4 clip_position : POSITION, out float4 texcoord : TEXCOORD0,
+          out float4 multiplier : TEXCOORD1, out float4 bias : TEXCOORD2,
+          out float4 haze : TEXCOORD3)
+{
+    clip_position = mul(float4(position, 1.0), wvp);
+    float w = clip_position.w;
+    float ramp = saturate((w - fog_params.x) / (fog_params.y - fog_params.x));
+    float stepped = w >= fog_params.y ? 1.0 : 0.0;
+    float fog = fog_params.z * (fog_params.w > 0.5 ? stepped : ramp);
+    texcoord = float4(uv, 0.0, 1.0);
+    multiplier = scale;
+    bias = float4(offset.xyz, 0.0);
+    haze = float4(fog * fog_color.rgb, 1.0 - fog);
+}

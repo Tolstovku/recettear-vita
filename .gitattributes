@@ -1,0 +1,8 @@
+# Line ends: scripts must have the ones their system needs, on every computer.
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.png binary
+*.bin binary
