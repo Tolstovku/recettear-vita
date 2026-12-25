@@ -15,7 +15,7 @@
   (58.7), Jade Way 12F (59.1) and Lapis Ruins 75F (59.3).
 - Little room is left on Lapis Ruins 34F with 60 enemies, on Jade Way 13F and on
   Lapis Ruins 75F: about 60 to 63 pictures per second without the display limit.
-- Amber Garden 20F: the boss's group attack brings the average down to 57.5
+- Amber Garden 20F: the boss's group attack brings the average down to 54.9
   pictures per second.
 - The "Save" page of the pause menu runs at 45 to 53 pictures per second. Large
   half-transparent pictures lie over each other there. The game stands still at

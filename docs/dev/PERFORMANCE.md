@@ -20,13 +20,13 @@ lost sight of the player before that part, so they have no such value.
 | Place | Floors measured | On the display, slowest floor | Without limit, average | Without limit, slowest floor |
 |---|---|---|---|---|
 | Jade Way | 12 | 59.1 | 113 | 60.5 (13F) |
-| Jade Way, bosses | 3 | 59.8 | 104 | 90.8 (5F) |
+| Jade Way, bosses | 3 | 59.8 | 102 | 90.8 (5F) |
 | Amber Garden | 25 | 59.7 | 98 | 72.3 (28F) |
-| Amber Garden, bosses | 5 | 57.5 | 104 | 82.9 (5F) |
+| Amber Garden, bosses | 5 | 54.9 | 100 | 69.1 (20F) |
 | Obsidian Tower | 42 | 59.7 | 123 | 80.0 (43F) |
-| Obsidian Tower, bosses | 8 | 59.7 | 120 | 91.6 (10F) |
+| Obsidian Tower, bosses | 8 | 59.7 | 118 | 80.3 (10F) |
 | Lapis Ruins | 86 | 58.7 | 104 | 59.7 (34F) |
-| Lapis Ruins, bosses | 13 | 59.7 | 108 | 72.5 (20F) |
+| Lapis Ruins, bosses | 13 | 59.7 | 102 | 72.5 (20F) |
 | Crystal Nightmare | 29 | 59.7 | 111 | 75.9 (22F) |
 | Boss Rush | 5 | 59.7 | 108 | 74.1 (50F) |
 
@@ -38,6 +38,7 @@ The 15 slowest places:
 | Jade Way 13F | 59.8 | 60.5 |
 | Lapis Ruins 75F (monster crowd) | 59.3 | 62.6 |
 | Lapis Ruins 28F | 58.7 | 68.8 |
+| Amber Garden 20F (boss) | 54.9 | 69.1 |
 | Lapis Ruins 26F | 59.8 | 70.4 |
 | Lapis Ruins 85F (monster crowd) | 59.8 | 70.9 |
 | Lapis Ruins 27F | 59.8 | 71.2 |
@@ -46,9 +47,8 @@ The 15 slowest places:
 | Amber Garden 28F | 59.7 | 72.3 |
 | Lapis Ruins 20F (boss) | 59.8 | 72.5 |
 | Lapis Ruins 73F | 59.8 | 73.6 |
+| Lapis Ruins 100F (boss) | 59.9 | 73.6 |
 | Boss Rush 50F (boss) | 59.8 | 74.1 |
-| Lapis Ruins 68F | 59.7 | 74.8 |
-| Amber Garden 15F (monster crowd) | 59.8 | 75.4 |
 
 Every floor: [fps.csv](fps.csv).
 
