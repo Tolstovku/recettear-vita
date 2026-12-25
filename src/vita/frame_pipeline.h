@@ -14,7 +14,8 @@
  * end_drawing, exactly once per successfully submitted display frame.
  *
  * CPU-written / GPU-read resources are either double-banked by frame parity
- * (libvita2d transient pool, live surface_pool, prep owner banks) or written
+ * (libvita2d transient pool, live surface_pool), taken from three prep owner
+ * banks only after their last frame is complete, or written
  * to fresh never-submitted memory and freed only through frame-tagged retire
  * queues after completion (glyph/sprite/scene-cache/backdrop/attract
  * textures).  Rare multi-scene/loading/pause/capture frames fall back to a

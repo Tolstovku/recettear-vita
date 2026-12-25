@@ -10,9 +10,10 @@
  * Safety model:
  *   - CPU preparation never touches the live surface pool, the libvita2d
  *     transient pool, or the GXM context.  It records presentation commands
- *     and writes prepared geometry into one of two alternating owner banks.
- *   - The bank used by frame N was last used by frame N-2, whose GPU work is
- *     guaranteed complete before preparation N starts.  The live surface
+ *     and writes prepared geometry into one of the owner banks.
+ *   - Frame N is prepared before the wait for frame N-2.  So with the frame
+ *     pipeline there are three banks, and prep_overlap_bank_begin() takes one
+ *     whose last frame is proven complete.  The live surface
  *     pool and the deferred finish -> retire -> swap pair stay in stock order.
  *   - At most one prepared frame exists.  A new begin() invalidates the old
  *     one; replay is accepted only for the exact frame token.  Overflow or
@@ -63,7 +64,7 @@ typedef struct prep_overlap {
     int prepared;       /* a complete prepared frame is ready for replay */
     int failed;         /* overflow/allocation/setup failure in this frame */
     int recording;      /* recorder currently accepting commands */
-    int bank;           /* 0/1 owner bank selected by begin() */
+    int bank;           /* owner bank of this frame */
     uint32_t token;     /* main-loop frame token */
     uint32_t prep_seq;  /* increments on every begin() */
     prep_stream pass[PREP_PASS_COUNT];

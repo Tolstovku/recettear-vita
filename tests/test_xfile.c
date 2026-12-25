@@ -466,3 +466,59 @@ int test_xfile_hier_bad_reference(void)
     T_ASSERT(xfile_parse_hier(bad, sizeof bad - 1) == NULL);   /* FUN_00402f9a fails the load */
     return 0;
 }
+
+/* ── xfile_parse skips AnimationSet blocks before it cuts the text into
+ * tokens (the big boss models ran out of memory there on the Vita) ─────── */
+
+#define ANIM_MESH(n) "Mesh " n " { 3; 0;0;0;, 1;0;0;, 0;1;0;; 1; 3;0,1,2;; }\n"
+
+int test_xfile_animation_set_skipped(void)
+{
+    static const char src[] =
+        "xof 0303txt 0032\n"
+        "template AnimationSet {\n <3d82ab50-62da-11cf-ab39-0020af71e433>\n [Animation <3d82ab4f-62da-11cf-ab39-0020af71e433>]\n}\n"
+        ANIM_MESH("before")
+        "AnimationSet Anim-1 {\n"
+        " Animation a { { top } AnimationKey { 2; 1; 0;3;0.0,0.0,0.0;;; } }\n"
+        " Text { \"a } in a string\"; }\n"
+        "}\n"
+        "AnimationSet {\n}\n"
+        ANIM_MESH("after");
+    xfile_t *x = xfile_parse(src, sizeof src - 1, "<test>");
+    T_ASSERT(x != NULL);
+    T_ASSERT(x->error[0] == '\0');
+    T_ASSERT(x->mesh_count == 2);
+    T_ASSERT(strcmp(x->meshes[0].name, "before") == 0);
+    T_ASSERT(strcmp(x->meshes[1].name, "after") == 0);
+    T_ASSERT(x->meshes[1].vertex_count == 3 && x->meshes[1].face_count == 1);
+    xfile_free(x);
+    return 0;
+}
+
+int test_xfile_animation_set_keeps_line_numbers(void)
+{
+    /* the bad vertex count is on line 5 */
+    static const char src[] =
+        "xof 0303txt 0032\n"
+        "AnimationSet a {\n"
+        " Animation b {\n"
+        " } }\n"
+        "Mesh m { nope; }\n";
+    xfile_t *x = xfile_parse(src, sizeof src - 1, "f.x");
+    T_ASSERT(x != NULL);
+    T_ASSERT(strncmp(x->error, "f.x:5:", 6) == 0);
+    xfile_free(x);
+    return 0;
+}
+
+int test_xfile_animation_set_without_end(void)
+{
+    static const char src[] =
+        "xof 0303txt 0032\n"
+        "AnimationSet a { Animation b { 1; }\n";
+    xfile_t *x = xfile_parse(src, sizeof src - 1, "<test>");
+    T_ASSERT(x != NULL);
+    T_ASSERT(x->error[0] != '\0');
+    xfile_free(x);
+    return 0;
+}

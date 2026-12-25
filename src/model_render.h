@@ -22,6 +22,10 @@ struct IDirect3DDevice8;
 void model_render_unload(void);
 #endif
 void model_render_load(struct IDirect3DDevice8 *dev, const int32_t present[100]);
+#ifdef __vita__
+/* 1: this model was wanted but could not be loaded, its enemy is invisible */
+int model_render_failed(int model);
+#endif
 
 /* FUN_00403ca7, run by every skinned-model load (FUN_00403b6e): device
  * states that stay set — dither, Z, no specular, normalised normals,

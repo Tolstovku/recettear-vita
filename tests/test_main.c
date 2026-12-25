@@ -1430,6 +1430,9 @@ struct test_case {
     X(xfile_bad_header) \
     X(xfile_hier_tree) \
     X(xfile_hier_bad_reference) \
+    X(xfile_animation_set_skipped) \
+    X(xfile_animation_set_keeps_line_numbers) \
+    X(xfile_animation_set_without_end) \
     X(xfile_empty) \
     X(xfile_bare_mesh) \
     X(xfile_full_mesh) \

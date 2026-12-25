@@ -19,14 +19,17 @@ static prep_overlap *g_ov;
 static int g_recording;
 static int g_record_pass;
 static unsigned g_uniform_next;
-static surface_pool g_banks[2];
 #if defined(VITA_FRAME_PIPELINE) && VITA_FRAME_PIPELINE
-/* Last frame whose recorded stream lived in each alternating owner bank.
- * Two banks suffice: frame N's preparation uses the bank opposite frame
- * N-1's, and any older owner (<= N-2) was proven complete by
- * frame_pipeline_before_prep() before this callback runs. */
-static uint32_t g_bank_last_frame[2];
+/* Three banks.  Frame N is prepared before frame_pipeline_before_prep()
+ * waits for frame N-2, so the GPU may still read the banks of N-1 and N-2.
+ * The bank of N-3 is free without any wait. */
+#define PREP_BANKS 3
+static uint32_t g_bank_last_frame[PREP_BANKS];
+static uint8_t g_bank_used[PREP_BANKS];
+#else
+#define PREP_BANKS 2
 #endif
+static surface_pool g_banks[PREP_BANKS];
 
 #define PREP_TOKEN_BASE ((uintptr_t)0x100u)
 
@@ -54,7 +57,7 @@ static void prep_share_reset(prep_overlap *o)
 {
     g_stream_share.entries = 0;
     g_stream_share.prep_seq = o ? o->prep_seq : 0;
-    g_stream_share.bank = o ? (o->bank & 1) : 0;
+    g_stream_share.bank = o ? o->bank : 0;
     g_stream_share.active = o != NULL;
 }
 #endif
@@ -97,19 +100,21 @@ int prep_overlap_bank_begin(prep_overlap *o)
     if (frame_pipeline_is_active() && !frame_pipeline_surface_reset_allowed())
         return -1; /* never reset a prep bank while lifecycle is open/unknown */
 #endif
-    int bank = o->bank & 1;
+    int bank = o->bank;
 #if defined(VITA_FRAME_PIPELINE) && VITA_FRAME_PIPELINE
-    /* Guard against same-bank consecutive use (would imply the prior
-     * frame's stream is still in flight).  32-bit wrap is harmless: the
-     * guard only rejects the exact previous frame token. */
-    if (frame_pipeline_is_active() && o->token != 0 &&
-        g_bank_last_frame[bank] == o->token - 1u)
-        return -1;
+    if (frame_pipeline_is_active()) {
+        /* Only a bank whose last frame is proven complete may be refilled.
+         * None free: the caller draws this frame without preparation. */
+        for (bank = 0; bank < PREP_BANKS; ++bank)
+            if (!g_bank_used[bank] ||
+                frame_pipeline_frame_complete(g_bank_last_frame[bank])) break;
+        if (bank == PREP_BANKS) return -1;
+        o->bank = bank;
+    }
+    g_bank_used[bank] = 1;
     g_bank_last_frame[bank] = o->token;
 #endif
     surface_pool *pool = &g_banks[bank];
-    /* No GPU hazard fence: the alternating owner bank was last read by the
-     * frame two iterations ago whose completion is already recorded. */
     surface_clear_offsets(pool);
     return bank;
 }
@@ -117,13 +122,13 @@ int prep_overlap_bank_begin(prep_overlap *o)
 unsigned prep_overlap_bank_bytes(void)
 {
     if (!g_ov) return 0;
-    return g_banks[g_ov->bank & 1].bytes;
+    return g_banks[g_ov->bank].bytes;
 }
 
 unsigned prep_overlap_bank_pages(void)
 {
     if (!g_ov) return 0;
-    return g_banks[g_ov->bank & 1].count;
+    return g_banks[g_ov->bank].count;
 }
 
 static void *prep_bank_alloc(unsigned bytes, unsigned alignment)
@@ -131,7 +136,7 @@ static void *prep_bank_alloc(unsigned bytes, unsigned alignment)
     if (!g_ov || !bytes) return NULL;
     if (alignment <= 16u) alignment = 16u;
     unsigned extra = alignment > 16u ? alignment - 16u : 0u;
-    surface_pool *pool = &g_banks[g_ov->bank & 1];
+    surface_pool *pool = &g_banks[g_ov->bank];
     void *raw = surface_alloc(pool, bytes + extra);
     if (!raw) {
         prep_overlap_fail(g_ov);
@@ -157,7 +162,7 @@ unsigned prep_overlap_trim_tail(void *block, unsigned old_bytes,
                                 unsigned keep_bytes)
 {
     if (!g_recording || !g_ov || !block) return 0u;
-    surface_pool *pool = &g_banks[g_ov->bank & 1];
+    surface_pool *pool = &g_banks[g_ov->bank];
     return surface_trim_tail(pool, block, old_bytes, keep_bytes);
 }
 
@@ -166,7 +171,7 @@ void *prep_overlap_share_stream(const void *source, unsigned count,
                                 unsigned bytes, unsigned epoch)
 {
     if (!g_recording || !g_ov || !source || !count || !bytes) return NULL;
-    int bank = g_ov->bank & 1;
+    int bank = g_ov->bank;
     if (!g_stream_share.active || g_stream_share.prep_seq != g_ov->prep_seq ||
         g_stream_share.bank != bank)
         prep_share_reset(g_ov);
@@ -402,7 +407,7 @@ void prep_overlap_gxm_finish(void)
 #if defined(VITA_PREP_STREAM_SHARE) && VITA_PREP_STREAM_SHARE
     prep_share_reset(NULL);
 #endif
-    for (int b = 0; b < 2; ++b) {
+    for (int b = 0; b < PREP_BANKS; ++b) {
         surface_pool *pool = &g_banks[b];
         while (pool->count) {
             surface_page *p = &pool->pages[--pool->count];
@@ -411,7 +416,7 @@ void prep_overlap_gxm_finish(void)
         }
         memset(pool, 0, sizeof *pool);
 #if defined(VITA_FRAME_PIPELINE) && VITA_FRAME_PIPELINE
-        g_bank_last_frame[b] = 0;
+        g_bank_used[b] = 0;
 #endif
     }
     g_ov = NULL;

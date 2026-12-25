@@ -33,10 +33,10 @@ void prep_overlap_gxm_finish(void);
 #endif
 #endif
 
-/* Reset the alternating owner bank selected by prep_overlap_begin().
- * Deliberately does NOT call surface_reset(): that helper hazard-fences the
- * pending previous frame.  Bank alternation guarantees this bank was last
- * read by frame N-2, whose GPU completion already happened. */
+/* Choose and reset the owner bank for this frame.  With the frame pipeline
+ * it is a bank whose last frame is proven complete (o->bank is updated), so
+ * no wait is needed; -1 when there is none.  Does NOT call surface_reset():
+ * that helper hazard-fences the pending previous frame. */
 int prep_overlap_bank_begin(prep_overlap *o);
 unsigned prep_overlap_bank_bytes(void);
 unsigned prep_overlap_bank_pages(void);

@@ -171,6 +171,13 @@ void model_render_unload(void)
 }
 #endif
 
+#ifdef __vita__
+int model_render_failed(int model)
+{
+    return (unsigned)model < MODEL_GFX && s_gfx[model].tried && s_gfx[model].mesh == NULL;
+}
+#endif
+
 void model_render_load(struct IDirect3DDevice8 *dev, const int32_t present[100])
 {
     uint8_t want[MODEL_GFX] = {0};

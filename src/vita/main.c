@@ -540,6 +540,9 @@ static void load_stage_common(int allow_same_stage_reuse)
         }
         vita_room_floor_sheets(&video_device, present);
         model_render_load(&video_device, present);
+        for (int k = 0; model_anchor_file(k); ++k)
+            if (model_render_failed(k))
+                boot_event_durable("{\"event\":\"model_failed\",\"file\":\"%s\"}", model_anchor_file(k));
         scene_map_meshes_load_dobj(&video_device);
         scene1_walker_dobj_load(&video_device);
         scene_map_meshes_load_misc(&video_device);
@@ -1263,7 +1266,7 @@ int main(void)
 #if defined(VITA_PREP_OVERLAP) && VITA_PREP_OVERLAP
         /* CPU room preparation for this frame runs while frame N-1's GPU
          * work is still in flight, before the stock finish -> retire -> swap
-         * pair below.  Only the alternating prep owner bank and CPU caches
+         * pair below.  Only a free prep owner bank and CPU caches
          * are written; GXM submission happens in vita_draw_room() after the
          * pair and after vita_surface_frame_begin() reset the live pools. */
         if (g_scene_state == SCENE_STATE_INGAME && !nowloading_primary_active() &&

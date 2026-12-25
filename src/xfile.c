@@ -1030,6 +1030,50 @@ static int parse_header(xfile_t *x, const char *data, size_t len)
     return 1;
 }
 
+/* xfile_parse has no use for AnimationSet blocks, but in the big boss models
+ * they are nearly the whole file: their tokens needed one 25 MB block, which
+ * the Vita often could not give, and the boss was then invisible.  Overwrite
+ * the inside of each block with spaces (newlines stay, for line numbers).
+ * A block without an end is left alone, so its error stays the same. */
+static void blank_animation_sets(char *src, size_t len)
+{
+    static const char tag[] = "AnimationSet";
+    const size_t tl = sizeof tag - 1;
+    size_t i = 0;
+    while (i < len) {
+        if (src[i] == '"') {
+            for (i++; i < len && src[i] != '"'; i++) {}
+            i++;
+            continue;
+        }
+        if (!is_ident_start((unsigned char)src[i])) { i++; continue; }
+        size_t j = i + 1;
+        while (j < len && is_ident_cont((unsigned char)src[j])) j++;
+        const int hit = j - i == tl && memcmp(src + i, tag, tl) == 0;
+        i = j;
+        if (!hit) continue;
+        /* an optional name, then the block */
+        while (j < len && src[j] != '{' && src[j] != '}' && src[j] != ';' &&
+               src[j] != ',' && src[j] != '"' && src[j] != '<') j++;
+        if (j >= len || src[j] != '{') continue;
+        const size_t from = j + 1;
+        int depth = 1;
+        for (j = from; j < len; j++) {
+            if (src[j] == '"') {
+                for (j++; j < len && src[j] != '"'; j++) {}
+            } else if (src[j] == '{') {
+                depth++;
+            } else if (src[j] == '}' && --depth == 0) {
+                break;
+            }
+        }
+        if (depth != 0 || j >= len) return;
+        for (size_t k = from; k < j; k++)
+            if (src[k] != '\n') src[k] = ' ';
+        i = j;
+    }
+}
+
 xfile_t *xfile_parse(const char *data, size_t len, const char *path_for_errors)
 {
     xfile_t *x = (xfile_t *)calloc(1, sizeof *x);
@@ -1049,6 +1093,7 @@ xfile_t *xfile_parse(const char *data, size_t len, const char *path_for_errors)
     if (!work) { snprintf(x->error, sizeof x->error, "oom"); return x; }
     memcpy(work, data, len);
     strip_comments(work, len);
+    blank_animation_sets(work, len);
 
     xtok  *toks = NULL;
     size_t ntoks = 0;

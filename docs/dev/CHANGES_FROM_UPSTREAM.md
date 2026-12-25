@@ -128,6 +128,9 @@ documents. If you work on OpenRecet, the fixes below may be useful there too.
   the Merchant's Guild (`0x49485e`).
 - `encyclopedia.c`: the item card names the effect of all items that raise the maximum HP,
   not only of the first four (`0x48486f`).
+- `xfile.c`: the mesh reader skips the animation blocks before it reads the file. Before, a big
+  boss model needed one 25 MB block of memory for them, the Vita often had no such block, and
+  the boss was invisible (first seen with the mouse on Jade Way 10F). The meshes are the same.
 - `enemy_place.c`: the list of floors without normal enemy placement is the original one
   (`0x431b1c`). No visible effect.
 - `scene1_records_b_spawn.c`, `scene1_maplight.c`: two rules that the game never uses now
