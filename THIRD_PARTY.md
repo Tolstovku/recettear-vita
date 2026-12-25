@@ -3,7 +3,8 @@
 The code in this repository is under the [MIT license](LICENSE). This page lists
 the work of other people that is in it, or that ends up in the program you build.
 
-No file of the original game is in this repository.
+No data file of the original game is in this repository. The screenshots in
+`docs/images/` show the game's art, and so do the icon and the start page of the ready VPK.
 
 ## In this repository
 
@@ -39,9 +40,10 @@ parts that are used.
 
 This software is based in part on the work of the Independent JPEG Group.
 
-If you give a built program to somebody, give this page and the license texts of
-these libraries with it. A build made with `build.sh` also has data of your own
-game copy next to it; that part must not be given away.
+The license texts of these libraries are in
+[`src/vita/LICENSES.txt`](src/vita/LICENSES.txt), and every built VPK contains that file. A build made
+with `build.sh` also has data of your own game copy next to it; that part must not
+be given away.
 
 ## Tools
 

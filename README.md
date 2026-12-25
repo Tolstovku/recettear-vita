@@ -6,9 +6,9 @@ open-source C reimplementation of the game's engine. It is not an emulator and
 not a video stream: the engine is compiled for the Vita, with a renderer,
 sound, controls and loading written for the console.
 
-This repository contains **no game files**. You need your own copy of the
-English PC version. One command builds the program and prepares the data from
-your copy.
+This project comes **without the game data**. You need your own copy of the
+English PC version. You install the ready program on the Vita, and a small tool
+makes the data from your copy.
 
 ![Recette in her shop](docs/images/shop.png)
 
@@ -29,8 +29,7 @@ original 4:3 picture.*
 
 <img src="docs/images/bubble.png" alt="The Recettear bubble on the home screen" width="49%"> <img src="docs/images/start.png" alt="The start page on the Vita" width="49%">
 
-*The bubble and the start page on the Vita. The build makes these pictures from your own
-copy of the game.*
+*The bubble and the start page on the Vita.*
 
 ## What you get
 
@@ -100,22 +99,42 @@ work, but nobody has tried them.
 
 ## Quick start
 
-Download this repository and run **one command** in its folder. Give it the folder of
-your PC game, the one with `recettear.exe`:
+Download two files from the [newest release](https://github.com/Tolstovku/recettear-vita/releases/latest):
+`Recettear-Vita.vpk` (the program) and the ZIP (the tool that makes the game data).
+
+**1. Install the program.** Copy `Recettear-Vita.vpk` to the Vita, open it in VitaShell with
+Cross and confirm.
+
+**2. Make the game data.** Unpack the ZIP on your computer and give the tool the folder of your
+PC game, the one with `recettear.exe`. On Windows, double-click `prepare.bat`: it asks for the
+folder. On macOS and Linux, run this in the unpacked folder:
 
 ```sh
-./build.sh "/path/to/Recettear"
+./prepare.sh "/path/to/Recettear"
 ```
 
-On Windows, double-click `build.bat`, or run:
+Your game folder is only read, never changed.
+
+**The opening movie** has to be converted, and that needs FFmpeg. The tool asks before it
+installs it. Without it you only miss the movie. To leave the movie out from the start, add
+`--no-movie` (Windows: `prepare.bat -NoMovie "C:\path\to\Recettear"`).
+
+**3. Copy the data.** In VitaShell press SELECT. It starts FTP (Wi-Fi) or USB, as set in its
+START menu. Copy the whole folder `out/data/VSBT00001` to `ux0:data/VSBT00001`. Then start the
+**Recettear** bubble.
+
+The tool can also copy the data over Wi-Fi. With FTP chosen, VitaShell shows the address of
+your Vita, for example `ftp://192.168.1.20:1337`:
+
+```sh
+./prepare.sh --install 192.168.1.20 "$HOME/Games/Recettear"
+```
+
+Windows:
 
 ```powershell
-.\build.bat "C:\path\to\Recettear"
+.\prepare.bat -Install 192.168.1.20 "C:\GOG Games\Recettear"
 ```
-
-That is the whole build. It installs the tools that are missing (it shows a list and asks
-first), builds the program and prepares the game data. Your game folder is only read,
-never changed. If something goes wrong, read [Building](docs/BUILDING.md).
 
 **You need**
 
@@ -124,36 +143,11 @@ never changed. If something goes wrong, read [Building](docs/BUILDING.md).
 | A PS Vita | that can run homebrew, with [VitaShell](https://github.com/TheOfficialFloW/VitaShell) and about 850 MB free on `ux0:` |
 | The game | your own copy of the English PC version (GOG or Steam), installed or unpacked |
 | A computer | Windows 10 or 11, macOS or Linux (Windows: not yet tried on a real PC) |
-| Internet and 3 GB of free space | the build tools are downloaded if they are missing |
+| Python 3.9 or newer | the tool offers to install it if it is missing |
 
-**Then put it on the Vita:**
-
-**1. Copy.** Open VitaShell and press SELECT. It starts FTP (Wi-Fi) or
-USB, as set in its START menu. From the computer, copy:
-
-| From the computer | To the Vita |
-|---|---|
-| `out/data/VSBT00001` (the whole folder) | `ux0:data/VSBT00001` |
-| `out/Recettear-Vita.vpk` | `ux0:data/` |
-
-**2. Install.** In VitaShell, open `ux0:data/Recettear-Vita.vpk` with Cross and
-confirm. Start the **Recettear** bubble.
-
-**The build can also do the copying**, over Wi-Fi. In
-VitaShell press SELECT with FTP chosen. The Vita then shows its address in your
-network, for example `ftp://192.168.1.20:1337`. Type the address **your** Vita shows:
-
-macOS and Linux:
-
-```sh
-./build.sh --install 192.168.1.20 "$HOME/Games/Recettear"
-```
-
-Windows:
-
-```powershell
-.\build.bat -Install 192.168.1.20 "C:\GOG Games\Recettear"
-```
+**Build the program yourself.** `./build.sh "/path/to/Recettear"` (Windows: `build.bat`) makes
+the program and the data in one step. It downloads the build tools and needs 3 GB of free space:
+[Building](docs/BUILDING.md).
 
 More help: [Installing, updating, backing up saves](docs/INSTALL.md) and
 [Questions and problems](docs/FAQ.md).
@@ -238,7 +232,8 @@ was reached, and what did not help, is written down in
 ## Repository layout
 
 ```
-build.sh    the one command (build.bat on Windows)
+prepare.sh  makes the game data from your copy (prepare.bat on Windows)
+build.sh    builds the program too (build.bat on Windows)
 setup.sh    only the part that installs the build tools
 src/        the engine in C, from OpenRecet, with fixes
 src/vita/   the Vita part: main loop, renderer, sound, controls, CMake build
@@ -285,9 +280,14 @@ and Carpe Fulgur.
 ## Legal
 
 This is an independent, unofficial project. It is not connected with or approved
-by EasyGameStation, Carpe Fulgur or Sony. It contains no files of the game. You
-must own a legal copy of Recettear and make the data from it yourself. Please do not share the folder `out/`: it
-contains data of your game copy.
+by EasyGameStation, Carpe Fulgur or Sony. You must own a legal copy of Recettear and
+make the data from it yourself. Please do not share the folder `out/`: it contains data
+of your game copy.
+
+The bubble icon and the pictures of the start page in the ready VPK, and the screenshots on
+this page, show art of the game. It belongs to EasyGameStation and Carpe Fulgur. Apart from
+these pictures and short menu texts in the program, the download contains nothing of the game:
+no graphics, 3D models, music, sounds, voices, story texts or movie.
 
 The source code is released under the [MIT license](LICENSE). The license gives
 no rights to the game itself. All trademarks belong to their owners.

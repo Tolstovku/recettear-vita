@@ -34,7 +34,7 @@ again at the same place, please open an issue with the log.
 
 **No sound at all.** `assets/se.pack` is missing. It is made from your
 `recettear.exe`. Make the data again and copy it to the Vita:
-[Making only the game data](BUILDING.md#other-ways-to-run-it).
+[Quick start](../README.md#quick-start).
 
 **No voices** or **no music:** the folder `assets/bin/se` or `assets/bgm` is
 missing or incomplete.
@@ -46,8 +46,7 @@ in `recet.ini` have no effect.
 ## The opening movie does not play
 
 The movie must be converted when the data is made. This needs FFmpeg on the
-computer. Install it ([Building](BUILDING.md)),
-[make only the game data](BUILDING.md#other-ways-to-run-it) again and copy
+computer. The tool offers to install it. [Make the game data](../README.md#quick-start) again and copy
 `recet_op.vjm` and `recet_op.wav` to `ux0:data/VSBT00001/assets/`. The game
 works without the movie.
 
@@ -57,11 +56,11 @@ The English one, from GOG or Steam. The GOG version was used for all tests. The
 Steam version has the same data. Its program file is protected, but the parts
 that are read are not. The Japanese version does not work.
 
-## Can I get a finished VPK?
+## Is there a finished VPK?
 
-The package contains an icon and pictures made from the game, and the data
-folder is the game itself. They must not be shared, so everybody builds their
-own.
+Yes, on the [release page](https://github.com/Tolstovku/recettear-vita/releases/latest). The data folder is
+the game itself. It must not be shared, so everybody makes it from their own copy with
+`prepare.bat` or `prepare.sh`.
 
 ## Can I use my PC save?
 

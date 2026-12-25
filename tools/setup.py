@@ -47,6 +47,8 @@ PACKAGES = {        # program: name for the package manager
     "windows": {"CMake": "Kitware.CMake", "Ninja": "Ninja-build.Ninja", "FFmpeg": "Gyan.FFmpeg",
                 "PowerShell 7": "Microsoft.PowerShell"}}[SYSTEM]
 
+MANAGER = {"macos": "brew", "linux": "apt-get", "windows": "winget"}[SYSTEM]
+
 USAGE = """\
 Usage: {run} [options]
   Installs what the build needs and what is not on this computer yet:
@@ -132,10 +134,9 @@ def read_new_path():
 def install_programs(names, yes):
     say("Installing " + ", ".join(names))
     packages = [PACKAGES[name] for name in names]
-    manager = {"macos": "brew", "linux": "apt-get", "windows": "winget"}[SYSTEM]
-    if not shutil.which(manager):
+    if not shutil.which(MANAGER):
         raise BuildError("%s is not on this computer. Install these programs yourself, then start again: %s"
-                         % (manager, ", ".join(names)))
+                         % (MANAGER, ", ".join(names)))
     if SYSTEM == "macos":
         run(["brew", "install", *packages])
     elif SYSTEM == "linux":
@@ -255,7 +256,7 @@ def install_missing(mode, movie, yes):
 
     print("Not on this computer yet:")
     for name in names:
-        print("  - " + name + (", for the opening movie" if name == "FFmpeg" else ""))
+        print("  - " + name + (", only for the opening movie. The game works without it" if name == "FFmpeg" else ""))
     if need_sdk:
         print("  - VitaSDK %s, the compiler for the Vita, into %s" % (SDK_SERIES, folder))
     elif computer.missing_libraries:
@@ -268,6 +269,9 @@ def install_missing(mode, movie, yes):
         if answer.strip().lower() not in ("y", "yes"):
             print("Nothing was installed.")
             return False
+    if mode == "data" and not shutil.which(MANAGER):
+        print("%s is not on this computer, so FFmpeg cannot be installed from here." % MANAGER)
+        return False
 
     if names:
         install_programs(names, yes)

@@ -9,6 +9,7 @@ import hashlib
 import http.client
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -65,6 +66,20 @@ Result:
   out/data/VSBT00001         copy it to ux0:data/ on the Vita"""
 
 
+DATA_USAGE = """\
+Usage: {run} {path}
+  Makes the game data for the Vita from your own copy of the PC game.
+  {path} is the folder with recettear.exe. It is only read, never changed.
+
+  {install}
+               also copy the data to the Vita (VitaShell, SELECT = FTP)
+  {no_movie:<12} leave out the opening movie; then FFmpeg is not needed
+  {yes:<12} install what is missing without asking
+  {help:<12} this text
+
+Result: out/data/VSBT00001   copy it to ux0:data/ on the Vita"""
+
+
 # The tested VitaSDK: the day its compiler was built, and libraries in its list of installed packages.
 TESTED_SDK_BUILT = "Built at 2026-08-25"
 TESTED_SDK_LIBRARIES = ("libvita2d-0.0.0.r188.ga8f15ab-1", "sdl2-2.32.8-1", "freetype-2.15.0-1")
@@ -76,7 +91,13 @@ class BuildError(Exception):
     pass
 
 
-def usage():
+def usage(data_only=False):
+    if data_only:
+        if WINDOWS:
+            return DATA_USAGE.format(run="prepare.bat", path='"C:\\path\\to\\Recettear"', install="-Install VITA_IP",
+                                     no_movie="-NoMovie", yes="-Yes", help="-Help")
+        return DATA_USAGE.format(run="./prepare.sh", path='"/path/to/Recettear"', install="--install VITA_IP",
+                                 no_movie="--no-movie", yes="--yes", help="--help")
     if WINDOWS:
         return USAGE.format(run="build.bat", path='"C:\\path\\to\\Recettear"', install="-Install VITA_IP", vpk="-VpkOnly",
                             data="-DataOnly", no_movie="-NoMovie", jobs="-Jobs N", yes="-Yes", help="-Help")
@@ -127,7 +148,7 @@ class Options:
             elif word == "--yes":
                 self.yes = True
             elif word in ("-h", "--help"):
-                print(usage())
+                print(usage(self.mode == "data" or "--data-only" in rest))
                 sys.exit(0)
             elif word.startswith("-"):
                 raise BuildError("unknown option %s. --help shows all options." % word)
@@ -139,14 +160,14 @@ class Options:
         if self.mode == "vpk" and self.game is not None:
             raise BuildError("--vpk-only does not use a game folder. Leave out --vpk-only to build everything.")
         if self.mode != "vpk" and not self.game:
-            self.game = ask_for_game() if WINDOWS and sys.stdin.isatty() else None
+            self.game = ask_for_game() if sys.stdin.isatty() else None
             if not self.game:
-                print(usage(), file=sys.stderr)
+                print(usage(self.mode == "data"), file=sys.stderr)
                 raise BuildError("give the folder of your installed PC game")
 
 
 def ask_for_game():
-    """build.bat was started with a double click: look in the usual places, then ask."""
+    """Started without a folder, for example with a double click: look in the usual places, then ask."""
     found = []
     for folder in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
         if folder:
@@ -159,6 +180,11 @@ def ask_for_game():
         print("Press Enter to use %s" % found[0])
     print("Type the path, or drag the folder into this window, then press Enter.")
     answer = input("> ").strip().strip('"')
+    if not WINDOWS and answer and not os.path.isdir(answer):
+        try:                            # a folder dragged into a terminal has \ before spaces, or quotes
+            answer = " ".join(shlex.split(answer))
+        except ValueError:
+            pass
     return answer or (found[0] if found else None)
 
 

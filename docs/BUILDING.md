@@ -1,5 +1,8 @@
 # Building
 
+You only need this page if you want to build the program yourself. To play, take the ready
+program: [Quick start](../README.md#quick-start).
+
 ## Quick start
 
 In the folder of this repository, with the folder of your own PC game:
@@ -201,8 +204,7 @@ The result is in `out/`:
 
 Go on with [Installing](INSTALL.md).
 
-Please do not share `out/`. It contains data of your game copy. The VPK also
-does, because its icon and pictures are made from your copy.
+Please do not share `out/`. It contains data of your game copy.
 
 You can run the command again at any time. Finished parts are kept.
 
@@ -215,7 +217,7 @@ one step more:
 | You want to | macOS, Linux | Windows |
 |---|---|---|
 | Make both and copy them to the Vita over Wi-Fi | `./build.sh --install 192.168.1.20 "GAME FOLDER"` | `.\build.bat -Install 192.168.1.20 "GAME FOLDER"` |
-| Make only the game data. For example, the program is already on the Vita, but a sound file is missing. Works without VitaSDK | `./build.sh --data-only "GAME FOLDER"` | `.\build.bat -DataOnly "GAME FOLDER"` |
+| Make only the game data. For example, the program is already on the Vita, but a sound file is missing. Works without VitaSDK | `./prepare.sh "GAME FOLDER"` | `.\prepare.bat "GAME FOLDER"` |
 | Make only the program. For example, you changed the code and the data is already on the Vita. Works without the game, but then the bubble has no picture | `./build.sh --vpk-only` | `.\build.bat -VpkOnly` |
 
 `GAME FOLDER` is the folder that contains `recettear.exe`.

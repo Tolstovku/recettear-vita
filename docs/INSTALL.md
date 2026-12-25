@@ -1,6 +1,9 @@
 # Installing on the Vita
 
-First build the program and the data: [Building](BUILDING.md).
+You need two things: the program (`Recettear-Vita.vpk` from the
+[newest release](https://github.com/Tolstovku/recettear-vita/releases/latest)) and the game data, which
+you make from your own PC copy: [Quick start](../README.md#quick-start). If you built the program
+yourself, it is `out/Recettear-Vita.vpk`.
 
 ## What the Vita needs
 
@@ -33,7 +36,7 @@ tested. All versions: [Tested with](../README.md#tested-with).
 3. Copy the folder `out/data/VSBT00001` into `ux0:data/`. This takes a while.
    Afterwards this file must exist:
    `ux0:data/VSBT00001/assets/lnkdatas.bin`
-4. Copy `out/Recettear-Vita.vpk` into `ux0:data/`.
+4. Copy `Recettear-Vita.vpk` into `ux0:data/`.
 5. End the connection in VitaShell. Go to
    `ux0:data/Recettear-Vita.vpk`, press **Cross** and confirm the installation.
    VitaShell then warns that the package "requests extended permissions".
@@ -60,15 +63,13 @@ loaded.
 
 ## Update
 
-1. Build the new version.
-2. Copy the new VPK to the Vita and install it over the old one.
+Copy the new VPK to the Vita and install it over the old one.
 
 Your saves stay, because they are not part of the program. You do not have to
 copy the data folder again, unless the notes of the new version say so. If you
 copy it again, copy it over the old one. Do not delete `ux0:data/VSBT00001`
 first: your saves are in it. If you changed `assets/recet.ini` on the Vita, keep
-a copy: the file from the computer replaces it. (`./build.sh --install` keeps
-it.)
+a copy: the file from the computer replaces it. (`--install` keeps it.)
 
 ## Uninstall
 

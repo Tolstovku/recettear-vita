@@ -9,8 +9,10 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SYSTEM=$(uname -s)
 YES=
 PREPARE=
+DATA=
+MOVIE=1
 for word in "$@"; do
-    case $word in --yes) YES=1 ;; --prepare) PREPARE=1 ;; esac
+    case $word in --yes) YES=1 ;; --prepare) PREPARE=1 ;; --data-only) DATA=1 ;; --no-movie) MOVIE= ;; esac
 done
 
 agree() {
@@ -22,15 +24,19 @@ agree() {
     return 1
 }
 have() { command -v "$1" >/dev/null 2>&1; }
+complete() {        # nothing is left that Homebrew would have to install
+    { [ -z "$MOVIE" ] || have ffmpeg; } && { [ -n "$DATA" ] || { have cmake && have ninja; }; }
+}
 
 if [ "$SYSTEM" = Darwin ]; then
     # Homebrew's folders are not in the PATH of every terminal.
     PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
     # This comes before the Python check: without Apple's command line tools, which Homebrew
     # installs, python3 on a Mac is only a placeholder.
-    if ! have brew && ! { have cmake && have ninja && have ffmpeg; } &&
+    if ! have brew && ! complete &&
         { [ -z "$PREPARE" ] || [ -n "$YES" ] || [ -t 0 ]; }; then
         echo "Homebrew is missing. It installs programs on a Mac: https://brew.sh"
+        [ -z "$DATA" ] || echo "Here it is only needed for the opening movie. Answer n to go on without the movie."
         echo "Its own installer explains what it does and asks for your Mac password."
         if agree "Start the Homebrew installer?"; then
             installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)
