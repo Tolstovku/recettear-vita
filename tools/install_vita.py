@@ -209,9 +209,9 @@ def main():
     package = None if options.only == "data" else options.vpk
     data = None if options.only == "vpk" else options.data
     if package and not os.path.isfile(package):
-        raise InstallError("%s is missing. Run the build first." % package)
+        raise InstallError("%s is missing. Download the VPK or build it first." % package)
     if data and not os.path.isdir(os.path.join(data, "assets")):
-        raise InstallError("%s is missing. Run the build first." % data)
+        raise InstallError("%s is missing. Run prepare first." % data)
     install_to(options.address, package, data)
 
 

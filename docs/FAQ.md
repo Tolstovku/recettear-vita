@@ -15,7 +15,8 @@ Common mistakes:
   (`ux0:data/VSBT00001/VSBT00001/assets/...`).
 - The copy over FTP stopped in the middle. Copy the folder again over the old
   one.
-- The original game folder was copied instead of `out/data/VSBT00001`.
+- The original game folder was copied instead of `out/data/VSBT00001`, the folder that
+  `prepare` makes.
 
 **The log tells you more.** The game writes `ux0:data/VSBT00001/startup.jsonl`.
 Open it in VitaShell and go to the end. A line with `"event":"failed"` names the
@@ -33,8 +34,8 @@ again at the same place, please open an issue with the log.
 ## Sound
 
 **No sound at all.** `assets/se.pack` is missing. It is made from your
-`recettear.exe`. Make the data again and copy it to the Vita:
-[Quick start](../README.md#quick-start).
+`recettear.exe`. Make the data again with `prepare` and copy it to the Vita:
+[Installing](INSTALL.md#2-make-the-game-data-with-prepare).
 
 **No voices** or **no music:** the folder `assets/bin/se` or `assets/bgm` is
 missing or incomplete.
@@ -46,7 +47,7 @@ in `recet.ini` have no effect.
 ## The opening movie does not play
 
 The movie must be converted when the data is made. This needs FFmpeg on the
-computer. The tool offers to install it. [Make the game data](../README.md#quick-start) again and copy
+computer. Run `prepare` [again](INSTALL.md#2-make-the-game-data-with-prepare), let it install FFmpeg, and copy
 `recet_op.vjm` and `recet_op.wav` to `ux0:data/VSBT00001/assets/`. The game
 works without the movie.
 
@@ -61,6 +62,12 @@ that are read are not. The Japanese version does not work.
 Yes, on the [release page](https://github.com/Tolstovku/recettear-vita/releases/latest). The data folder is
 the game itself. It must not be shared, so everybody makes it from their own copy with
 `prepare.bat` or `prepare.sh`.
+
+## Do I need build.bat, setup.bat or VitaSDK?
+
+No. They are for developers who want to change the program. To play, install the finished
+VPK and run `prepare.bat` (Windows) or `prepare.sh` (macOS, Linux). If your ZIP has no `prepare`
+file, it is an old one: download it again.
 
 ## Can I use my PC save?
 
@@ -92,8 +99,8 @@ change it.
 
 ## The Level Abilities page says "List not installed"
 
-`assets/lvab.dat` is missing. Make the data again as described above for the
-sound.
+`assets/lvab.dat` is missing. Make the data again with `prepare`, as described
+above for the sound.
 
 ## Does it run in an emulator?
 

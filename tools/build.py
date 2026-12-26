@@ -1,4 +1,5 @@
-"""The build itself. Start it with build.sh (macOS, Linux) or build.bat / build.ps1 (Windows).
+"""The build, for developers. Start it with build.sh (macOS, Linux) or build.bat (Windows).
+To only make the game data, use tools/prepare.py (prepare.sh, prepare.bat).
 
 It checks the computer, makes the pictures from the person's own game copy,
 compiles the program and prepares the data folder. Python 3.9+, standard library.
@@ -9,7 +10,6 @@ import hashlib
 import http.client
 import os
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -17,20 +17,14 @@ import time
 import urllib.request
 
 TOOLS = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(TOOLS)
 sys.path.insert(0, TOOLS)
 
 import check_vpk  # noqa: E402
 import install_vita  # noqa: E402
 import make_artwork  # noqa: E402
 import prepare_game  # noqa: E402
+from prepare import OUT, ROOT, SYSTEM, WINDOWS, ToolError as BuildError, ask_for_game, say, start  # noqa: E402
 from recettear import Game, GameError  # noqa: E402
-
-OUT = os.path.join(ROOT, "out")
-
-# The test variable lets the Windows branches run on other systems.
-WINDOWS = os.name == "nt" or os.environ.get("OPENRECET_TEST_WINDOWS") == "1"
-SYSTEM = "windows" if WINDOWS else "macos" if sys.platform == "darwin" else "linux"
 
 SSE2NEON_COMMIT = "92f6de174717aef09033ad21568d5bb9e5470404"    # v1.9.1
 SSE2NEON_SHA256 = "78632498a57bf7e080e84cb8d74c47ce93b204cece77eab79de2908eb8bc92ed"
@@ -49,8 +43,8 @@ Usage:
       The same, then copy it all to the Vita (VitaShell, SELECT = FTP).
   {run} {vpk}
       Only the program. No game needed, no pictures.
-  {run} {data} {path}
-      Only the game data. No VitaSDK needed.
+
+To only make the game data, use {prepare}. It needs no VitaSDK.
 
 {path} is the folder of the installed PC game (GOG or Steam, English),
 the one with recettear.exe. It is only read, never changed.
@@ -66,20 +60,6 @@ Result:
   out/data/VSBT00001         copy it to ux0:data/ on the Vita"""
 
 
-DATA_USAGE = """\
-Usage: {run} {path}
-  Makes the game data for the Vita from your own copy of the PC game.
-  {path} is the folder with recettear.exe. It is only read, never changed.
-
-  {install}
-               also copy the data to the Vita (VitaShell, SELECT = FTP)
-  {no_movie:<12} leave out the opening movie; then FFmpeg is not needed
-  {yes:<12} install what is missing without asking
-  {help:<12} this text
-
-Result: out/data/VSBT00001   copy it to ux0:data/ on the Vita"""
-
-
 # The tested VitaSDK: the day its compiler was built, and libraries in its list of installed packages.
 TESTED_SDK_BUILT = "Built at 2026-08-25"
 TESTED_SDK_LIBRARIES = ("libvita2d-0.0.0.r188.ga8f15ab-1", "sdl2-2.32.8-1", "freetype-2.15.0-1")
@@ -87,34 +67,12 @@ OTHER_SDK = ("Note: this VitaSDK is not exactly the version this port was tested
              "the game has problems, rename its folder and run the setup, which installs the tested one.")
 
 
-class BuildError(Exception):
-    pass
-
-
-def usage(data_only=False):
-    if data_only:
-        if WINDOWS:
-            return DATA_USAGE.format(run="prepare.bat", path='"C:\\path\\to\\Recettear"', install="-Install VITA_IP",
-                                     no_movie="-NoMovie", yes="-Yes", help="-Help")
-        return DATA_USAGE.format(run="./prepare.sh", path='"/path/to/Recettear"', install="--install VITA_IP",
-                                 no_movie="--no-movie", yes="--yes", help="--help")
+def usage():
     if WINDOWS:
         return USAGE.format(run="build.bat", path='"C:\\path\\to\\Recettear"', install="-Install VITA_IP", vpk="-VpkOnly",
-                            data="-DataOnly", no_movie="-NoMovie", jobs="-Jobs N", yes="-Yes", help="-Help")
+                            prepare="prepare.bat", no_movie="-NoMovie", jobs="-Jobs N", yes="-Yes", help="-Help")
     return USAGE.format(run="./build.sh", path="/path/to/Recettear", install="--install VITA_IP", vpk="--vpk-only",
-                        data="--data-only", no_movie="--no-movie", jobs="--jobs N", yes="--yes", help="--help")
-
-
-def in_this_shell(text):
-    """Option names as the person typed them: -VpkOnly on Windows, --vpk-only elsewhere."""
-    if not WINDOWS:
-        return text
-    return re.sub(r"(?<![\w-])--(vpk-only|data-only|no-movie|install|jobs|yes|help)\b",
-                  lambda found: "-" + found.group(1).title().replace("-", ""), text)
-
-
-def say(text):
-    print("\n== " + text, flush=True)
+                        prepare="./prepare.sh", no_movie="--no-movie", jobs="--jobs N", yes="--yes", help="--help")
 
 
 # --- options ------------------------------------------------------------------
@@ -141,14 +99,12 @@ class Options:
                     self.jobs = int(value)
             elif word == "--vpk-only":
                 self.mode = "vpk"
-            elif word == "--data-only":
-                self.mode = "data"
             elif word == "--no-movie":
                 self.movie = False
             elif word == "--yes":
                 self.yes = True
             elif word in ("-h", "--help"):
-                print(usage(self.mode == "data" or "--data-only" in rest))
+                print(usage())
                 sys.exit(0)
             elif word.startswith("-"):
                 raise BuildError("unknown option %s. --help shows all options." % word)
@@ -162,30 +118,8 @@ class Options:
         if self.mode != "vpk" and not self.game:
             self.game = ask_for_game() if sys.stdin.isatty() else None
             if not self.game:
-                print(usage(self.mode == "data"), file=sys.stderr)
+                print(usage(), file=sys.stderr)
                 raise BuildError("give the folder of your installed PC game")
-
-
-def ask_for_game():
-    """Started without a folder, for example with a double click: look in the usual places, then ask."""
-    found = []
-    for folder in (os.environ.get("ProgramFiles(x86)"), os.environ.get("ProgramFiles")):
-        if folder:
-            found += glob.glob(os.path.join(glob.escape(folder), "Steam", "steamapps", "common", "Recettear*"))
-            found += glob.glob(os.path.join(glob.escape(folder), "GOG Galaxy", "Games", "Recettear*"))
-    found += glob.glob("C:\\GOG Games\\Recettear*")
-    found = [path for path in found if os.path.isfile(os.path.join(path, "recettear.exe"))]
-    print("Which folder is your installed PC game in (the one with recettear.exe)?")
-    if found:
-        print("Press Enter to use %s" % found[0])
-    print("Type the path, or drag the folder into this window, then press Enter.")
-    answer = input("> ").strip().strip('"')
-    if not WINDOWS and answer and not os.path.isdir(answer):
-        try:                            # a folder dragged into a terminal has \ before spaces, or quotes
-            answer = " ".join(shlex.split(answer))
-        except ValueError:
-            pass
-    return answer or (found[0] if found else None)
 
 
 # --- what the computer needs -----------------------------------------------------
@@ -299,31 +233,30 @@ class Computer:
             fix = {"macos": macos, "linux": linux, "windows": windows}[SYSTEM]
             missing.append((what, [fix] if isinstance(fix, str) else fix))
 
-        if options.mode != "data":
-            self.cmake = find_program("cmake")
-            text = output_of(self.cmake, "--version") or ""
-            version = re.search(r"(\d+)\.(\d+)[.\d]*", text)
-            if not version or tuple(map(int, version.groups())) < (3, 19):
-                need("CMake 3.19 or newer" + (" (found %s)" % version.group(0) if version else ""),
-                     "brew install cmake", "sudo apt-get install cmake", "winget install -e --id Kitware.CMake")
-            self.ninja = find_program("ninja")
-            if not output_of(self.ninja, "--version"):
-                self.ninja = None
-                if not WINDOWS and output_of(shutil.which("make"), "--version"):
-                    self.generator = "Unix Makefiles"
-                else:
-                    need("Ninja" if WINDOWS else "ninja (or make)",
-                         "brew install ninja", "sudo apt-get install ninja-build",
-                         "winget install -e --id Ninja-build.Ninja")
-            self.sdk = find_sdk()
-            if not self.sdk:
-                named = os.environ.get("VITASDK")
-                what = "VitaSDK, the compiler for the Vita (https://vitasdk.org)"
-                if named:
-                    what += "; there is no working one in %s" % named
-                need(what, sdk_help(), sdk_help(), sdk_help())
+        self.cmake = find_program("cmake")
+        text = output_of(self.cmake, "--version") or ""
+        version = re.search(r"(\d+)\.(\d+)[.\d]*", text)
+        if not version or tuple(map(int, version.groups())) < (3, 19):
+            need("CMake 3.19 or newer" + (" (found %s)" % version.group(0) if version else ""),
+                 "brew install cmake", "sudo apt-get install cmake", "winget install -e --id Kitware.CMake")
+        self.ninja = find_program("ninja")
+        if not output_of(self.ninja, "--version"):
+            self.ninja = None
+            if not WINDOWS and output_of(shutil.which("make"), "--version"):
+                self.generator = "Unix Makefiles"
             else:
-                self._check_libraries(need)
+                need("Ninja" if WINDOWS else "ninja (or make)",
+                     "brew install ninja", "sudo apt-get install ninja-build",
+                     "winget install -e --id Ninja-build.Ninja")
+        self.sdk = find_sdk()
+        if not self.sdk:
+            named = os.environ.get("VITASDK")
+            what = "VitaSDK, the compiler for the Vita (https://vitasdk.org)"
+            if named:
+                what += "; there is no working one in %s" % named
+            need(what, sdk_help(), sdk_help(), sdk_help())
+        else:
+            self._check_libraries(need)
 
         if only_look:
             return
@@ -334,10 +267,9 @@ class Computer:
             for what, fix in missing:
                 lines += ["", "  - " + what] + ["      " + line for line in fix]
             raise BuildError("\n".join(lines))
-        if options.mode != "data":
-            print("CMake %s, %s, VitaSDK in %s" % (version.group(0), self.generator, self.sdk))
-            if not is_tested_sdk(self.sdk):
-                print(OTHER_SDK)
+        print("CMake %s, %s, VitaSDK in %s" % (version.group(0), self.generator, self.sdk))
+        if not is_tested_sdk(self.sdk):
+            print(OTHER_SDK)
         if options.mode != "vpk" and options.movie and not shutil.which("ffmpeg"):
             print("ffmpeg is not installed: the opening movie will be left out. The game works without it.")
 
@@ -495,10 +427,9 @@ def main(arguments):
 
     os.makedirs(OUT, exist_ok=True)
 
-    if options.mode != "data":
-        sse2neon = sse2neon_folder()
-        art = make_pictures(game) if game else None
-        compile_program(computer, options.jobs, sse2neon, art)
+    sse2neon = sse2neon_folder()
+    art = make_pictures(game) if game else None
+    compile_program(computer, options.jobs, sse2neon, art)
     data = os.path.join(OUT, "data", prepare_game.TITLE_ID)
     if game:
         say("Preparing the game data")
@@ -506,30 +437,20 @@ def main(arguments):
     package = os.path.join(OUT, "Recettear-Vita.vpk")
     if options.install:
         say("Copying to the Vita")
-        install_vita.install_to(options.install, package if options.mode != "data" else None, data if game else None)
+        install_vita.install_to(options.install, package, data if game else None)
 
     say("Done")
-    if options.mode != "data":
-        if options.install:
-            print("On the Vita: open VitaShell, go to ux0:data, press X on Recettear-Vita.vpk and install it.")
-        else:
-            print("Program:  %s   copy it to the Vita and install it with VitaShell (press X on it)"
-                  % os.path.join("out", "Recettear-Vita.vpk"))
+    if options.install:
+        print("On the Vita: open VitaShell, go to ux0:data, press X on Recettear-Vita.vpk and install it.")
+    else:
+        print("Program:  %s   copy it to the Vita and install it with VitaShell (press X on it)"
+              % os.path.join("out", "Recettear-Vita.vpk"))
     if game and not options.install:
         print("Data:     %s       copy this folder to ux0:data/ on the Vita (needed once)"
               % os.path.join("out", "data", "VSBT00001"))
     print("More: " + os.path.join("docs", "INSTALL.md"))
 
 
-def start():
-    try:
-        main(sys.argv[1:])
-    except (BuildError, GameError, install_vita.InstallError, check_vpk.PackageError, OSError) as error:
-        sys.exit("\nERROR: %s" % in_this_shell(str(error)))
-    except (KeyboardInterrupt, EOFError):
-        sys.exit("\nStopped. Run the same command again to go on.")
-
-
 if __name__ == "__main__":
     import build                        # this file again, as the module that tools/setup.py uses too
-    build.start()
+    start(build.main, (check_vpk.PackageError,), "vpk-only|no-movie|install|jobs|yes|help")

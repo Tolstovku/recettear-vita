@@ -1,0 +1,33 @@
+Recettear-Vita: prepare
+=======================
+
+This folder makes the game data for the PS Vita from your own PC copy of
+Recettear. The program for the Vita is a separate file, Recettear-Vita.vpk:
+https://github.com/Tolstovku/recettear-vita/releases/latest
+
+
+1. Install Recettear-Vita.vpk on the Vita with VitaShell.
+
+2. Make the data:
+
+   Windows        double-click prepare.bat
+   macOS, Linux   ./prepare.sh "/path/to/Recettear"
+
+   It asks for the folder of your PC game, the one with recettear.exe
+   (English version, GOG or Steam). It only reads that folder.
+
+   It may ask to install FFmpeg. That is only for the opening movie.
+   If you answer n, only the movie is missing.
+
+3. Copy the folder out/data/VSBT00001 to ux0:data/ on the Vita, over USB or
+   FTP with VitaShell. Then start the Recettear bubble.
+
+
+Every step in detail:
+https://github.com/Tolstovku/recettear-vita/blob/main/docs/INSTALL.md
+
+Questions and problems:
+https://github.com/Tolstovku/recettear-vita/blob/main/docs/FAQ.md
+
+Please do not share the folder "out". It contains data of your game copy.
+The license in LICENSE.txt is for the tool. It gives no rights to the game.

@@ -1,5 +1,6 @@
 #!/bin/sh
-# One command from your own copy of Recettear to everything the PS Vita needs.
+# For developers: builds the program from the source code and makes the game data.
+# To play you only need the finished VPK and prepare.sh.
 #   ./build.sh "/path/to/Recettear"
 # It installs what is missing (it asks first), builds the program and prepares the game data.
 # See ./build.sh --help. The work is done by tools/build.py.

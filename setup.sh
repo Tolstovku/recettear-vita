@@ -1,5 +1,5 @@
 #!/bin/sh
-# Installs the programs that build.sh needs, on macOS, Debian and Ubuntu.
+# For developers: installs the programs that build.sh needs, on macOS, Debian and Ubuntu.
 #   ./setup.sh            asks before it installs anything
 #   ./setup.sh --help     all options
 # This script only makes sure that Python works. The rest is done by tools/setup.py.
@@ -9,10 +9,9 @@ ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 SYSTEM=$(uname -s)
 YES=
 PREPARE=
-DATA=
 MOVIE=1
 for word in "$@"; do
-    case $word in --yes) YES=1 ;; --prepare) PREPARE=1 ;; --data-only) DATA=1 ;; --no-movie) MOVIE= ;; esac
+    case $word in --yes) YES=1 ;; --prepare) PREPARE=1 ;; --no-movie) MOVIE= ;; esac
 done
 
 agree() {
@@ -25,7 +24,7 @@ agree() {
 }
 have() { command -v "$1" >/dev/null 2>&1; }
 complete() {        # nothing is left that Homebrew would have to install
-    { [ -z "$MOVIE" ] || have ffmpeg; } && { [ -n "$DATA" ] || { have cmake && have ninja; }; }
+    { [ -z "$MOVIE" ] || have ffmpeg; } && have cmake && have ninja
 }
 
 if [ "$SYSTEM" = Darwin ]; then
@@ -36,7 +35,6 @@ if [ "$SYSTEM" = Darwin ]; then
     if ! have brew && ! complete &&
         { [ -z "$PREPARE" ] || [ -n "$YES" ] || [ -t 0 ]; }; then
         echo "Homebrew is missing. It installs programs on a Mac: https://brew.sh"
-        [ -z "$DATA" ] || echo "Here it is only needed for the opening movie. Answer n to go on without the movie."
         echo "Its own installer explains what it does and asks for your Mac password."
         if agree "Start the Homebrew installer?"; then
             installer=$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)

@@ -1,4 +1,4 @@
-"""Installs the programs the build needs. The build starts it when something is missing.
+"""For developers: installs the programs the build needs. The build starts it when something is missing.
 
 It can also run alone: setup.sh (macOS, Debian, Ubuntu) or setup.bat (Windows).
 
@@ -7,6 +7,7 @@ CMake, Ninja and FFmpeg with the package manager of the system, and VitaSDK
 with its own official installer. Python 3.9+, standard library.
 """
 
+import bz2
 import hashlib
 import os
 import platform
@@ -21,6 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import build  # noqa: E402
 from build import BuildError, SYSTEM, WINDOWS, say  # noqa: E402
+from prepare import MANAGER, install_packages, run  # noqa: E402
 
 # VitaSDK is pinned: exactly the compiler and the libraries this port was tested with, not the
 # newest ones. All downloads are fixed releases of the VitaSDK project and are checked.
@@ -46,8 +48,6 @@ PACKAGES = {        # program: name for the package manager
     "linux": {"CMake": "cmake", "Ninja": "ninja-build", "FFmpeg": "ffmpeg", "curl": "curl", "bzip2": "bzip2"},
     "windows": {"CMake": "Kitware.CMake", "Ninja": "Ninja-build.Ninja", "FFmpeg": "Gyan.FFmpeg",
                 "PowerShell 7": "Microsoft.PowerShell"}}[SYSTEM]
-
-MANAGER = {"macos": "brew", "linux": "apt-get", "windows": "winget"}[SYSTEM]
 
 USAGE = """\
 Usage: {run} [options]
@@ -81,8 +81,6 @@ def find_pwsh():
 
 def programs_to_install(computer, mode, movie):
     names = []
-    if mode == "data":
-        return ["FFmpeg"] if movie and not shutil.which("ffmpeg") else []
     if any(what.startswith("CMake") for what, _ in computer.missing):
         names.append("CMake")
     if not computer.ninja:
@@ -97,14 +95,6 @@ def programs_to_install(computer, mode, movie):
     return names
 
 
-def run(command, **more):
-    print("> " + " ".join('"%s"' % word if " " in word else word for word in command), flush=True)
-    try:
-        return subprocess.run(command, **more).returncode == 0
-    except OSError as error:
-        raise BuildError("%s could not be started: %s" % (command[0], error))
-
-
 def run_download(command, environment):
     """Downloads sometimes break off, so try up to six times. vdpm keeps the finished files."""
     for left in range(5, -1, -1):
@@ -116,37 +106,13 @@ def run_download(command, environment):
     return False
 
 
-def read_new_path():
-    """Programs that Windows installed a moment ago are only in the PATH of new windows."""
-    try:
-        import winreg
-    except ImportError:
-        return
-    for root, key in ((winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
-                      (winreg.HKEY_CURRENT_USER, "Environment")):
-        try:
-            with winreg.OpenKey(root, key) as opened:
-                os.environ["PATH"] += os.pathsep + winreg.ExpandEnvironmentStrings(winreg.QueryValueEx(opened, "Path")[0])
-        except OSError:
-            pass
-
-
 def install_programs(names, yes):
     say("Installing " + ", ".join(names))
     packages = [PACKAGES[name] for name in names]
     if not shutil.which(MANAGER):
         raise BuildError("%s is not on this computer. Install these programs yourself, then start again: %s"
                          % (MANAGER, ", ".join(names)))
-    if SYSTEM == "macos":
-        run(["brew", "install", *packages])
-    elif SYSTEM == "linux":
-        admin = [] if os.geteuid() == 0 else ["sudo"]
-        run(admin + ["apt-get", "update"])
-        run(admin + ["apt-get", "install", *(["-y"] if yes else []), *packages])
-    else:
-        for package in packages:        # winget itself asks about its terms and for permission
-            run(["winget", "install", "-e", "--id", package, "--source", "winget"])
-        read_new_path()
+    install_packages(packages, yes)
 
 
 def sdk_folder():
@@ -223,12 +189,21 @@ def install_sdk(folder):
         with open(path, "wb") as f:
             f.write(script)
         archive, checksum = SDK_ARCHIVE % host, SDK_ARCHIVE_SHA256[host]
+        environment = {name: value for name, value in os.environ.items() if not name.startswith("VITASDK")}
         if WINDOWS:
+            # The tar.exe of many Windows versions cannot open .bz2 files, so Python unpacks that part.
+            # The installer wants a checksum of what it gets: the file was already checked here.
+            unpacked = bz2.decompress(download_checked(archive, checksum, "VitaSDK"))
+            archive, checksum = os.path.join(temporary, "vitasdk.tar"), hashlib.sha256(unpacked).hexdigest()
+            with open(archive, "wb") as f:
+                f.write(unpacked)
+            del unpacked
+            system = os.path.join(os.environ.get("SystemRoot", "C:\\Windows"), "System32")
+            environment["PATH"] = system + os.pathsep + environment.get("PATH", "")     # Windows' own tar.exe first
             command = [find_pwsh() or "pwsh", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path,
-                       "-InstallDirectory", folder, "-Url", archive, "-Sha256", checksum]
+                       "-InstallDirectory", folder, "-ArchivePath", archive, "-Sha256", checksum]
         else:
             command = ["bash", path, "--install-dir", folder, "--url", archive, "--sha256", checksum]
-        environment = {name: value for name, value in os.environ.items() if not name.startswith("VITASDK")}
         if not run_download(command, environment):
             raise BuildError("The VitaSDK installer stopped. Its message is above. You can start again.")
     pin_libraries(folder, database)
@@ -247,7 +222,7 @@ def install_missing(mode, movie, yes):
     """Ask, then install what this kind of build needs. True if nothing is missing afterwards."""
     computer = look(mode)
     names = programs_to_install(computer, mode, movie)
-    need_sdk = mode != "data" and not computer.sdk
+    need_sdk = not computer.sdk
     if not names and not need_sdk and not computer.missing_libraries:
         return True
     folder = sdk_folder()
@@ -269,9 +244,6 @@ def install_missing(mode, movie, yes):
         if answer.strip().lower() not in ("y", "yes"):
             print("Nothing was installed.")
             return False
-    if mode == "data" and not shutil.which(MANAGER):
-        print("%s is not on this computer, so FFmpeg cannot be installed from here." % MANAGER)
-        return False
 
     if names:
         install_programs(names, yes)

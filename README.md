@@ -89,10 +89,9 @@ work, but nobody has tried them.
 | `recettear.exe` | file version 1.0.0.1, 7 October 2010, 5,268,554 bytes |
 | Vita system software | 3.65 with HENkaku and taiHEN (its settings can show another number, such as 3.74) |
 | VitaShell | 2.02 |
-| VitaSDK (only to compile) | 2026.08, build of 25 August 2026, GCC 15.2.0, libraries of 18 November 2026. The setup installs exactly this one |
 
 - **Steam version:** its files are recognised and the parts that are read are the
-  same, but nobody has made a complete build from a Steam folder.
+  same, but nobody has made the complete game data from a Steam folder yet.
 - **"Enable unsafe homebrew"** in the HENkaku settings was on. The program is built
   as normal, "safe" homebrew and should not need it, but it was not tried with the
   setting off.
@@ -100,41 +99,27 @@ work, but nobody has tried them.
 ## Quick start
 
 Download two files from the [newest release](https://github.com/Tolstovku/recettear-vita/releases/latest):
-`Recettear-Vita.vpk` (the program) and the ZIP (the tool that makes the game data).
+`Recettear-Vita.vpk` (the program) and the ZIP (`prepare`, the tool that makes the game data).
 
 **1. Install the program.** Copy `Recettear-Vita.vpk` to the Vita, open it in VitaShell with
 Cross and confirm.
 
-**2. Make the game data.** Unpack the ZIP on your computer and give the tool the folder of your
-PC game, the one with `recettear.exe`. On Windows, double-click `prepare.bat`: it asks for the
-folder. On macOS and Linux, run this in the unpacked folder:
+**2. Make the game data with `prepare`.** Unpack the ZIP on your computer.
 
-```sh
-./prepare.sh "/path/to/Recettear"
-```
+- **Windows:** double-click `prepare.bat`. It asks for the folder of your PC game, the one with
+  `recettear.exe`.
+- **macOS, Linux:** open a terminal in the unpacked folder and run
+  `./prepare.sh "/path/to/Recettear"`
 
-Your game folder is only read, never changed.
-
-**The opening movie** has to be converted, and that needs FFmpeg. The tool asks before it
-installs it. Without it you only miss the movie. To leave the movie out from the start, add
-`--no-movie` (Windows: `prepare.bat -NoMovie "C:\path\to\Recettear"`).
+Your game folder is only read, never changed. The opening movie needs FFmpeg. `prepare` asks
+before it installs it. If you say no, only the movie is missing.
 
 **3. Copy the data.** In VitaShell press SELECT. It starts FTP (Wi-Fi) or USB, as set in its
 START menu. Copy the whole folder `out/data/VSBT00001` to `ux0:data/VSBT00001`. Then start the
 **Recettear** bubble.
 
-The tool can also copy the data over Wi-Fi. With FTP chosen, VitaShell shows the address of
-your Vita, for example `ftp://192.168.1.20:1337`:
-
-```sh
-./prepare.sh --install 192.168.1.20 "$HOME/Games/Recettear"
-```
-
-Windows:
-
-```powershell
-.\prepare.bat -Install 192.168.1.20 "C:\GOG Games\Recettear"
-```
+Every step in detail: **[Installing](docs/INSTALL.md)**. Something does not work:
+[Questions and problems](docs/FAQ.md).
 
 **You need**
 
@@ -142,15 +127,8 @@ Windows:
 |---|---|
 | A PS Vita | that can run homebrew, with [VitaShell](https://github.com/TheOfficialFloW/VitaShell) and about 850 MB free on `ux0:` |
 | The game | your own copy of the English PC version (GOG or Steam), installed or unpacked |
-| A computer | Windows 10 or 11, macOS or Linux (Windows: not yet tried on a real PC) |
-| Python 3.9 or newer | the tool offers to install it if it is missing |
-
-**Build the program yourself.** `./build.sh "/path/to/Recettear"` (Windows: `build.bat`) makes
-the program and the data in one step. It downloads the build tools and needs 3 GB of free space:
-[Building](docs/BUILDING.md).
-
-More help: [Installing, updating, backing up saves](docs/INSTALL.md) and
-[Questions and problems](docs/FAQ.md).
+| A computer | Windows 10 or 11, macOS or Linux, with about 1 GB free (Windows: not yet tried on a real PC) |
+| Python 3.9 or newer | on Windows, `prepare` offers to install it if it is missing |
 
 ## Controls
 
@@ -229,22 +207,24 @@ How the speed
 was reached, and what did not help, is written down in
 [Performance notes](docs/dev/PERFORMANCE.md).
 
-## Repository layout
+## For developers
+
+You only need this part if you want to change the code. To play, use the finished VPK and `prepare`.
 
 ```
-prepare.sh  makes the game data from your copy (prepare.bat on Windows)
-build.sh    builds the program too (build.bat on Windows)
-setup.sh    only the part that installs the build tools
+prepare.*   makes the game data (for players)
+build.*     builds the program from the source code
+setup.*     installs the compiler and the other build programs
 src/        the engine in C, from OpenRecet, with fixes
 src/vita/   the Vita part: main loop, renderer, sound, controls, CMake build
 tests/      unit tests that run on the computer
-tools/      scripts that read your game copy
+tools/      the scripts behind prepare, build and setup
 docs/       user guides
 docs/dev/   how it works inside
 AGENTS.md   short orientation for AI coding agents
 ```
 
-For developers:
+[Building](docs/BUILDING.md),
 [Architecture](docs/dev/ARCHITECTURE.md),
 [Performance notes](docs/dev/PERFORMANCE.md),
 [Verification](docs/dev/VERIFICATION.md),

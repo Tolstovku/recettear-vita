@@ -1,7 +1,9 @@
-# Building
+# Building (for developers)
 
-You only need this page if you want to build the program yourself. To play, take the ready
-program: [Quick start](../README.md#quick-start).
+**You do not need this page to play.** Install the finished VPK and run `prepare`:
+[Installing](INSTALL.md). This page is only for people who want to change the program and
+build it from the source code. Get the source code with Git or with "Code", "Download ZIP" on
+GitHub. The ZIP of a release only has `prepare` in it.
 
 ## Quick start
 
@@ -19,7 +21,7 @@ This one command:
 2. shows which build tools are missing, asks, and installs them,
 3. builds the program and prepares the game data.
 
-The result is in the folder `out/`. Go on with [Installing](INSTALL.md).
+The result is in the folder `out/`. Go on with [copying it to the Vita](INSTALL.md#3-copy-both-to-the-vita).
 
 **If something goes wrong,** read on. The rest of this page explains every step, how to do
 it by hand, and [what the messages mean](#if-the-build-fails).
@@ -202,7 +204,7 @@ The result is in `out/`:
 | `out/Recettear-Vita.vpk` | the program, about 2.5 MB |
 | `out/data/VSBT00001/` | the game data for the Vita, about 770 MB (590 MB without the movie) |
 
-Go on with [Installing](INSTALL.md).
+Go on with [copying it to the Vita](INSTALL.md#3-copy-both-to-the-vita).
 
 Please do not share `out/`. It contains data of your game copy.
 
@@ -211,8 +213,7 @@ You can run the command again at any time. Finished parts are kept.
 ### Other ways to run it
 
 The normal command makes two things: the **program** (a VPK file) and the **game
-data** (a folder). Most people never need anything else. These options do less, or
-one step more:
+data** (a folder). These options do less, or one step more:
 
 | You want to | macOS, Linux | Windows |
 |---|---|---|
