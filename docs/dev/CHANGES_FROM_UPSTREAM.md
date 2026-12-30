@@ -14,6 +14,7 @@ documents. If you work on OpenRecet, the fixes below may be useful there too.
 |---|---|
 | `vita/` | the Vita layer, see [Architecture](ARCHITECTURE.md) |
 | `button_hint.c` | names of the Vita buttons in texts and pictures |
+| `customer_hearts.c` | the option "Customer Hearts" (default OFF): heart and "xN" while a customer is at the counter; not in the original game |
 | `level_abilities.c` | loads the text of the "Level Abilities" page from `lvab.dat` |
 | `tear_pages.c` | two of Tear's information pages (news, advance orders) |
 | `sprite_asset.c`, `sprite_image.c`, `vita_sprite.c` | loading pictures without Direct3D |

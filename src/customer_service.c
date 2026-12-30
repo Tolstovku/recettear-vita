@@ -24,6 +24,7 @@
 #include "rng.h"
 #include "save_work.h"
 #include "save_bank.h"
+#include "customer_hearts.h"
 #include "scene_buy.h"        /* g_scene_buy_current_page == engine DAT_0730b56c */
 #include "worker_load.h"      /* worker_load_spawn_d3e == FUN_00452d3e */
 #include "tables_kyaku.h"     /* g_kyaku — the customer tuning fields */
@@ -1229,6 +1230,10 @@ void customer_service_get_render_state(struct cs_render_state *o)
     o->price_count = s_price_bc4;        o->price_fileidx = s_price_fileidx;
     o->price_bc8 = s_price_bc8;          o->price_cursor = s_price_cursor;
     o->line = s_b270;
+    /* pages 0 and 1 are not customers */
+    uint8_t *bank = (uint8_t *)save_work_dwords_at(save_work_active_slot());
+    o->hearts = bank && o->b56c >= 2 && s_b570 >= 0 && s_b570 < SAVE_BANK_CLOSENESS_COUNT
+              ? customer_hearts_level(*rs_close(bank, s_b570)) : -1;
 }
 
 int32_t customer_service_queue_kyaku(int entry)

@@ -24,6 +24,9 @@
 #include "scene_title.h"
 #include "audio_fade.h"
 #include "settings.h"
+#include "customer_hearts.h"
+#include <stdio.h>
+#include <string.h>
 #include "save_io.h"     /* save_io_set_write_dir — sandbox the exit-save write */
 
 /* Convenience: fresh-boot 4-slot menu (NEW_GAME, RANKING, OPTIONS, EXIT). */
@@ -123,15 +126,15 @@ int test_settings_input_gated_during_slide_in(void)
     return 0;
 }
 
-int test_settings_down_wraps_cursor_mod_six(void)
+int test_settings_down_wraps_cursor_mod_seven(void)
 {
     scene_title_anim_t a;
     scene_title_menu_t m;
     setup(&a, &m);
     if (enter_settings(&a, &m)) return 1;
 
-    /* Hold DOWN for 6 frames → cursor walks 0..5 and wraps back. */
-    for (int i = 0; i < 6; i++) scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
+    /* Hold DOWN for 7 frames → cursor walks 0..6 and wraps back. */
+    for (int i = 0; i < 7; i++) scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
     T_ASSERT_EQ_U(a.submenu_cursor, 0u);
 
     scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
@@ -146,11 +149,11 @@ int test_settings_up_wraps_cursor_backwards(void)
     setup(&a, &m);
     if (enter_settings(&a, &m)) return 1;
 
-    /* From cursor=0, UP wraps to 5. */
+    /* From cursor=0, UP wraps to 6. */
+    scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_UP);
+    T_ASSERT_EQ_U(a.submenu_cursor, 6u);
     scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_UP);
     T_ASSERT_EQ_U(a.submenu_cursor, 5u);
-    scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_UP);
-    T_ASSERT_EQ_U(a.submenu_cursor, 4u);
     return 0;
 }
 
@@ -247,6 +250,91 @@ int test_settings_each_row_targets_correct_state(void)
     return 0;
 }
 
+int test_settings_hearts_row(void)
+{
+    scene_title_anim_t a;
+    scene_title_menu_t m;
+    const char *path = "customer_hearts_test.cfg";
+    remove(path);
+    setup(&a, &m);
+    customer_hearts_open(path);
+    T_ASSERT_EQ_I(customer_hearts_on(), 0);              /* no file: OFF */
+    if (enter_settings(&a, &m)) return 1;
+    for (int i = 0; i < 5; i++) scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
+    scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_LEFT);
+    T_ASSERT_EQ_I(a.settings_dirty, 0);                  /* OFF is the end */
+    scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_RIGHT);
+    scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_RIGHT);
+    T_ASSERT_EQ_I(customer_hearts_on(), 1);
+    T_ASSERT_EQ_I(a.settings_dirty, 1);
+    T_ASSERT_EQ_I(settings_get_slider4(), 0);            /* the row above is untouched */
+    customer_hearts_save();
+    customer_hearts_set(0);
+    customer_hearts_open(path);
+    T_ASSERT_EQ_I(customer_hearts_on(), 1);              /* it was kept */
+    FILE *f = fopen(path, "wb");
+    fclose(f);
+    customer_hearts_open(path);
+    T_ASSERT_EQ_I(customer_hearts_on(), 0);              /* an empty file: OFF */
+    remove(path);
+    customer_hearts_open(NULL);
+    T_ASSERT_EQ_I(customer_hearts_level(-5), 0);
+    T_ASSERT_EQ_I(customer_hearts_level(9), 0);
+    T_ASSERT_EQ_I(customer_hearts_level(59), 5);
+    T_ASSERT_EQ_I(customer_hearts_level(32767), 8);
+    return 0;
+}
+
+/* The copy has the heart, no bubble, and changes nothing else in the sheet. */
+int test_hearts_patch_image(void)
+{
+    static uint8_t px[512 * 512 * 4], was[sizeof px];
+    for (size_t i = 0; i < sizeof px; i++) px[i] = 255;                /* white bubble */
+    uint8_t *red = px + 4 * (60 * 512 + 390);
+    red[0] = red[1] = 0;
+    memcpy(was, px, sizeof px);
+    customer_hearts_patch_image("bmp/other.tga", px, 512, 512);
+    customer_hearts_patch_image("bmp/hpmp_base.tga", px, 256, 512);
+    T_ASSERT_EQ_I(memcmp(px, was, sizeof px), 0);
+    customer_hearts_patch_image("bmp/hpmp_base.tga", px, 512, 512);
+    int opaque = 0, outside = 0;
+    for (int y = 0; y < 512; y++)
+        for (int x = 0; x < 512; x++) {
+            const int i = 4 * (y * 512 + x);
+            if (x >= CUSTOMER_HEART_U - 1 && x <= CUSTOMER_HEART_U + CUSTOMER_HEART_W
+                && y >= CUSTOMER_HEART_V - 1 && y <= CUSTOMER_HEART_V + CUSTOMER_HEART_H) opaque += px[i + 3] != 0;
+            else outside += memcmp(px + i, was + i, 4) != 0;
+        }
+    T_ASSERT_EQ_I(opaque, 1);
+    T_ASSERT_EQ_I(outside, 0);
+    T_ASSERT_EQ_I(px[4 * ((CUSTOMER_HEART_V + 6) * 512 + CUSTOMER_HEART_U + 9) + 3], 255);
+    return 0;
+}
+
+/* "0".."8" and "x" land in their cells of the hint sheet and nowhere else. */
+int test_hearts_characters(void)
+{
+    static uint8_t px[512 * 512 * 4];
+    memset(px, 0x55, sizeof px);
+    customer_hearts_patch_image("bmp/data_win.tga", px, 512, 512);
+    int white[10] = { 0 }, outside = 0, edge = 0;
+    for (int y = 0; y < 512; y++)
+        for (int x = 0; x < 512; x++) {
+            const uint8_t *p = px + 4 * (y * 512 + x);
+            const int cx = x - CUSTOMER_HEARTS_CHAR_U, cy = y - CUSTOMER_HEARTS_CHAR_V;
+            if (cx < 0 || cy < 0 || cx >= 10 * CUSTOMER_HEARTS_CHAR_W || cy >= CUSTOMER_HEARTS_CHAR_H) {
+                outside += p[0] != 0x55 || p[3] != 0x55;
+                continue;
+            }
+            white[cx / CUSTOMER_HEARTS_CHAR_W] += p[0] == 255 && p[3] == 255;
+            if (cx % CUSTOMER_HEARTS_CHAR_W == CUSTOMER_HEARTS_CHAR_W - 1) edge += p[0] > 0;
+        }
+    T_ASSERT_EQ_I(outside, 0);
+    T_ASSERT_EQ_I(edge, 0);                              /* no character is cut off */
+    for (int c = 0; c < 10; c++) T_ASSERT(white[c] > 10);
+    return 0;
+}
+
 int test_settings_clear_row_consumes_a_press_no_exit(void)
 {
     scene_title_anim_t a;
@@ -254,11 +342,11 @@ int test_settings_clear_row_consumes_a_press_no_exit(void)
     setup(&a, &m);
     if (enter_settings(&a, &m)) return 1;
 
-    /* Walk to row 5 (Clear all data). */
-    for (int i = 0; i < 5; i++) scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
-    T_ASSERT_EQ_U(a.submenu_cursor, 5u);
+    /* Walk to row 6 (Clear all data). */
+    for (int i = 0; i < 6; i++) scene_title_sim(&a, &m, 0, SCENE_TITLE_INPUT_DOWN);
+    T_ASSERT_EQ_U(a.submenu_cursor, 6u);
 
-    /* A press on row 5 should NOT exit. Engine opens a confirm modal;
+    /* A press on row 6 should NOT exit. Engine opens a confirm modal;
      * we play the SE and consume the press, but state stays at 2. */
     scene_title_sim(&a, &m, SCENE_TITLE_INPUT_A, 0);
     T_ASSERT_EQ_I(a.submenu_state, 2);

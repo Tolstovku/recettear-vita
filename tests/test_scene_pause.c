@@ -24,6 +24,7 @@
 #include "scene.h"    /* g_scene_state */
 #include "save_picker.h" /* perm init + globals (the type-3 commit) */
 #include "audio_fade.h"  /* Music/Sound/Voice sliders (the Options L/R nav) */
+#include "customer_hearts.h"
 #include "settings.h"    /* Message Speed / Unread Text Skip sliders */
 #include "save_io.h"     /* save_io_set_write_dir — sandbox the exit-save write */
 #include "save_bank.h"   /* save_header_set_last_slot (the picker cursor seed) */
@@ -1052,26 +1053,37 @@ static void opt_prep(int row)
     g_sim_buttons[0].held    = 0;
 }
 
-/* DOWN walks the cursor row 0→1→2→3→4→0 (wrap %5). */
+/* DOWN walks the cursor row 0→1→2→3→4→5→0. */
 int test_pause_options_cursor_down_wraps(void)
 {
     opt_prep(0);
-    for (int i = 1; i <= 5; i++) {
+    for (int i = 1; i <= 6; i++) {
         g_sim_buttons[0].held = 0x8;       /* down */
         pause_options_submenu_update();
         g_sim_buttons[0].held = 0;
-        T_ASSERT_EQ_I(g_pause_options_row, i % 5);
+        T_ASSERT_EQ_I(g_pause_options_row, i % 6);
     }
     return 0;
 }
 
-/* UP from row 0 wraps to row 4. */
+/* UP from row 0 wraps to row 5. */
 int test_pause_options_cursor_up_wraps(void)
 {
     opt_prep(0);
     g_sim_buttons[0].held = 0x4;           /* up */
     pause_options_submenu_update();
-    T_ASSERT_EQ_I(g_pause_options_row, 4);
+    T_ASSERT_EQ_I(g_pause_options_row, 5);
+    /* that row is ours: ON and OFF, and it does not touch the row above */
+    customer_hearts_open(NULL);
+    g_sim_buttons[0].held = 0x1;
+    pause_options_submenu_update();
+    T_ASSERT_EQ_I(customer_hearts_on(), 1);
+    T_ASSERT_EQ_I(g_pause_options_phase, 1);
+    T_ASSERT_EQ_I(settings_get_slider4(), 0);
+    g_sim_buttons[0].held = 0x2;
+    pause_options_submenu_update();
+    T_ASSERT_EQ_I(customer_hearts_on(), 0);
+    g_sim_buttons[0].held = 0;
     return 0;
 }
 

@@ -192,6 +192,7 @@ struct cs_render_state {
     int32_t price_fileidx;          /* DAT_005c6bb0 — script-file / prompt sel */
     int32_t price_bc8, price_cursor;/* DAT_005c6bc8 / DAT_005c6bcc */
     const char *line;               /* DAT_0730b270 — active visible line */
+    int32_t hearts;                 /* ours: 0..8, -1 = no customer (customer_hearts.h) */
 };
 void customer_service_get_render_state(struct cs_render_state *out);
 /* Advance once at the end of an active counter overlay, as in GOG 467f36. */

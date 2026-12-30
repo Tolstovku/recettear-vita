@@ -53,7 +53,7 @@ ENGINE_SRCS := \
     ../src/music.c ../src/audio.c ../src/audio_mci.c ../src/audio_fade.c \
     ../src/audio_se_names.c ../src/save_bank.c ../src/save_io.c ../src/save_work.c \
     ../src/save_picker.c ../src/encyclopedia.c ../src/item_use.c ../src/dungeon_results.c \
-    ../src/title_continue_picker.c ../src/settings.c ../src/sysassets.c \
+    ../src/title_continue_picker.c ../src/settings.c ../src/customer_hearts.c ../src/sysassets.c \
     ../src/nowloading.c ../src/worker_load.c ../src/state_va.c ../src/fade.c \
     ../src/font.c ../src/font_atlas.c ../src/font_alloc.c ../src/font_upload.c \
     ../src/tables_buysell.c ../src/tables_chara.c ../src/tables_config.c \

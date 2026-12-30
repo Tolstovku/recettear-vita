@@ -655,12 +655,15 @@ struct test_case {
     \
     X(settings_a_on_options_transitions_to_state_2) \
     X(settings_input_gated_during_slide_in) \
-    X(settings_down_wraps_cursor_mod_six) \
+    X(settings_down_wraps_cursor_mod_seven) \
     X(settings_up_wraps_cursor_backwards) \
     X(settings_left_decrements_bgm) \
     X(settings_left_clamps_bgm_floor) \
     X(settings_right_clamps_bgm_ceiling) \
     X(settings_each_row_targets_correct_state) \
+    X(settings_hearts_row) \
+    X(hearts_patch_image) \
+    X(hearts_characters) \
     X(settings_clear_row_consumes_a_press_no_exit) \
     X(settings_a_exits_clean_with_dirty_3) \
     X(settings_a_exits_dirty_with_dirty_2) \

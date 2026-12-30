@@ -40,6 +40,7 @@
 #include "scene1_sim.h"
 #include "scene1_fx_overlays.h"
 #include "backdrop.h"
+#include "customer_hearts.h"
 #include "gxm_guard.h"
 #include "depth.h"
 #include "attract.h"
@@ -816,6 +817,7 @@ int main(void)
     scene_state_set_title();
     scene_title_anim_init_fresh(&g_scene_title_anim);
     settings_bind_save_header();
+    customer_hearts_open(DATA_ROOT "/customer_hearts.cfg");
     save_io_set_write_dir(DATA_ROOT);
     save_bank_init_all();
     int restored = save_io_try_load(DATA_ROOT "/save.dat", DATA_ROOT "/_save.dat");

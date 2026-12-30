@@ -56,6 +56,7 @@
 #include "choice_box.h"    /* the cc08==4 ESC "Cancelling tutorial?" skip prompt */
 #include "scene_adv_guild.h" /* FUN_0046add8 */
 #include "tables_oder.h"   /* the oder records DAT_06a5db98 */
+#include "customer_hearts.h"
 #include "chara_equip.h"   /* chara_equip_item_stats (FUN_0048093f) */
 #include "save_work.h"     /* the work record: the party's equipment */
 #include "scene_pause.h"   /* g_pause_save_overwrite (DAT_074b28a4) */
@@ -205,6 +206,29 @@ static void cs_stat_compare(IDirect3DDevice8 *dev, const uint8_t *bank, float x,
     }
 }
 
+/* Ours (customer_hearts.h): heart and "xN" over the "Item Details" hint, on the
+ * portraits and under every window.  Comes and goes with the right portrait. */
+static void cs_draw_hearts(IDirect3DDevice8 *dev, const struct cs_render_state *s)
+{
+    const sprite_t *hp = &g_sysassets.hpmp_base_tga, *dw = &g_sysassets.data_win_tga;
+    if (!customer_hearts_on() || s->hearts < 0 || s->b52c <= 0 || !hp->tex || !dw->tex) return;
+    const uint32_t col = (s->b52c < 32 ? (uint32_t)s->b52c * 8u : 255u) << 24 | 0xffffffu;
+    const float src[4] = { CUSTOMER_HEART_U, CUSTOMER_HEART_V,
+                           CUSTOMER_HEART_U + CUSTOMER_HEART_W, CUSTOMER_HEART_V + CUSTOMER_HEART_H };
+    const float dst[4] = { 581.0f, 420.0f, 28.0f, 23.5f };
+    cs_quad(dev, hp, dst, src, col, 0);
+    const float k = 14.0f / (13.0f * CUSTOMER_HEARTS_CHAR_UNIT);    /* digits 14 high */
+    for (int i = 0; i < 2; i++) {
+        const float u = (float)(CUSTOMER_HEARTS_CHAR_U + CUSTOMER_HEARTS_CHAR_W * (i ? s->hearts : 9));
+        const float csrc[4] = { u, CUSTOMER_HEARTS_CHAR_V,
+                                u + CUSTOMER_HEARTS_CHAR_W, CUSTOMER_HEARTS_CHAR_V + CUSTOMER_HEARTS_CHAR_H };
+        const float cdst[4] = { (i ? 623.0f : 612.0f) - CUSTOMER_HEARTS_CHAR_PAD * k,
+                                425.0f - CUSTOMER_HEARTS_CHAR_PAD * k,
+                                CUSTOMER_HEARTS_CHAR_W * k, CUSTOMER_HEARTS_CHAR_H * k };
+        cs_quad(dev, dw, cdst, csrc, col, 0);
+    }
+}
+
 /* ── FUN_0046602e — character art + letterbox + bubble + offer panel ──────────
  * all.c:62872; gate DAT_0438b1cc==1 && DAT_0438b7b0!=0. */
 void customer_service_render_chars(IDirect3DDevice8 *dev)
@@ -341,6 +365,7 @@ void customer_service_render_chars(IDirect3DDevice8 *dev)
 #if defined(VITA_WIDE_SERVICE) && VITA_WIDE_SERVICE
     if (wide) vita_wide_world_unclip_end(dev);
 #endif
+    cs_draw_hearts(dev, &s);
 
     /* (e) the pick rows (b5d0 != 0): b5dc + 1 item_win bars (b5d0 2: b5dc, the
      * list offset 128 / -64; 3: none), the cursor row lit and nudged 16; each

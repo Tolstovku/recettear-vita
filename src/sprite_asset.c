@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "button_hint.h"
+#include "customer_hearts.h"
 #include "storage.h"
 
 #define SPRITE_FAIL_MEMO 1
@@ -179,6 +180,7 @@ int sprite_asset_load(const char *loose_path, const char *entry, sprite_image *i
 #if BUTTON_HINTS
     if (decoded)
         button_hint_patch_image(entry, image->pixels, image->width, image->height);
+        customer_hearts_patch_image(entry, image->pixels, image->width, image->height);
 #endif
 #if SPRITE_FAIL_MEMO
     if (have_key) {

@@ -30,6 +30,7 @@ static void scene_pause_trace_drain_failures(void)
  */
 
 #include "scene_pause.h"
+#include "customer_hearts.h"
 
 #include <string.h>
 
@@ -966,6 +967,8 @@ void pause_options_submenu_update(void)
     /* exit phases (engine 0x47fc4f-0x47fc7d) — committed the frame AFTER A/B. */
     if (g_pause_options_phase == 2 || g_pause_options_phase == 3) {
         if (g_pause_options_phase == 2)
+            customer_hearts_save();
+        if (g_pause_options_phase == 2)
             save_io_commit_slot(-1);                     /* FUN_004905a8(0xffffffff) */
         audio_play_se_by_id(0x143);                      /* FUN_00499519(0x143) */
         g_pause_sub_dir   = 0;                            /* DAT_074b2884 → close */
@@ -1000,6 +1003,8 @@ void pause_options_submenu_update(void)
         case 3: { int v = settings_get_slider3();
                   if (v > 0) { settings_set_slider3(v - 1);
                                audio_play_se_by_id(0x146); g_pause_options_phase = 1; } } break;
+        case 5: if (customer_hearts_on() == 1) { customer_hearts_set(0);
+                    audio_play_se_by_id(0x146); g_pause_options_phase = 1; } break;
         default: { int v = settings_get_slider4();
                   if (v > 0) { settings_set_slider4(v - 1);
                                audio_play_se_by_id(0x146); g_pause_options_phase = 1; } } break;
@@ -1023,22 +1028,24 @@ void pause_options_submenu_update(void)
         case 3: { int v = settings_get_slider3();
                   if (v <= 1) { settings_set_slider3(v + 1);
                                 audio_play_se_by_id(0x146); g_pause_options_phase = 1; } } break;
+        case 5: if (customer_hearts_on() == 0) { customer_hearts_set(1);
+                    audio_play_se_by_id(0x146); g_pause_options_phase = 1; } break;
         default: { int v = settings_get_slider4();
                   if (v <= 0) { settings_set_slider4(v + 1);
                                 audio_play_se_by_id(0x146); g_pause_options_phase = 1; } } break;
         }
     }
 
-    /* UP — cursor row -1 (wrap %5) (engine 0x47fda8). */
+    /* UP — cursor row -1 (engine 0x47fda8: wrap %5; row 5 is ours). */
     if (held & 0x4u) {
-        g_pause_options_row = (g_pause_options_row + 4) % 5;
+        g_pause_options_row = (g_pause_options_row + 5) % 6;
         audio_play_se_by_id(0x146);
         title_save_dialog_cursor_slide(168.0f,
                                        (float)g_pause_options_row * 40.0f + 168.0f);
     }
-    /* DOWN — cursor row +1 (wrap %5) (engine 0x47fdcc). */
+    /* DOWN — cursor row +1 (engine 0x47fdcc: wrap %5). */
     if (held & 0x8u) {
-        g_pause_options_row = (g_pause_options_row + 6) % 5;
+        g_pause_options_row = (g_pause_options_row + 1) % 6;
         audio_play_se_by_id(0x146);
         title_save_dialog_cursor_slide(168.0f,
                                        (float)g_pause_options_row * 40.0f + 168.0f);

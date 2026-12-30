@@ -32,6 +32,7 @@
 #include "save_bank.h"    /* save_header_set_*_slider for persistence */
 #include "scene.h"        /* g_scene_state transition on fade complete */
 #include "settings.h"     /* non-audio rows 3 & 4 */
+#include "customer_hearts.h"
 #include "settings_panel.h" /* the shared FUN_0049c050 render (pause Options arc) */
 #include "sim.h"          /* g_sim_buttons for scene_title_sim_default */
 #include "title_save_dialog.h" /* FUN_00434d6a/4356cd/etc. — title-frame cluster */
@@ -179,8 +180,10 @@ void scene_title_anim_init_fresh(scene_title_anim_t *out)
 #define SETTINGS_ROW_SE_B      2
 #define SETTINGS_ROW_SLIDER3   3
 #define SETTINGS_ROW_SLIDER4   4
-#define SETTINGS_ROW_CLEAR     5
-#define SETTINGS_ROW_COUNT     6
+#define SETTINGS_ROW_HEARTS    5   /* ours: customer_hearts.h */
+#define SETTINGS_ROW_CLEAR     6
+#define SETTINGS_ROW_COUNT     7
+#define SETTINGS_ROW_Y(row)    ((float)(row) * SETTINGS_PANEL_ROW_H(1) + 168.0f)
 
 /* ── settings submenu producer (FUN_0049a59e lines 371-475) ──────────
  *
@@ -264,6 +267,14 @@ static void scene_title_settings_apply_slider(int row, int delta, int *out_chang
         *out_changed = 1;
         return;
     }
+    case SETTINGS_ROW_HEARTS: {
+        const int nv = customer_hearts_on() + delta;
+        if (nv < 0 || nv > 1) return;
+        customer_hearts_set(nv);
+        audio_play_se_by_id(TITLE_SE_CURSOR);
+        *out_changed = 1;
+        return;
+    }
     case SETTINGS_ROW_CLEAR:
         /* No slider on the clear-data row. */
         return;
@@ -285,15 +296,15 @@ static void scene_title_settings_step(scene_title_anim_t *anim,
         if (r == CB_OPT0) {
             anim->clear_prompt = 0;
             save_io_clear_all();                                /* FUN_004902aa */
-            title_save_dialog_cursor_snap(168.0f, (float)(40 * row) + 168.0f);
+            title_save_dialog_cursor_snap(168.0f, SETTINGS_ROW_Y(row));
             anim->settings_dirty = 1;
         } else if (r == CB_OPT1) {
-            title_save_dialog_cursor_snap(168.0f, (float)(40 * row) + 168.0f);
+            title_save_dialog_cursor_snap(168.0f, SETTINGS_ROW_Y(row));
             anim->clear_prompt = 0;
         }
         return;
     }
-    /* Row 5 + A: "Clearing all data. Are you sure?" (FUN_00434def(msg, 0, 1)) */
+    /* The clear row + A: "Clearing all data. Are you sure?" (FUN_00434def(msg, 0, 1)) */
     if (row == SETTINGS_ROW_CLEAR && (pressed & TITLE_INPUT_A)) {
         choice_box_open("Clearing all data. Are you sure?", 0, 1);
         anim->clear_prompt = 1;
@@ -320,17 +331,17 @@ static void scene_title_settings_step(scene_title_anim_t *anim,
      * else-if). On a real D-pad they're mutually exclusive, but we
      * mirror the engine's structure. */
     if (held & TITLE_INPUT_UP) {
-        anim->submenu_cursor = (anim->submenu_cursor + 5) % SETTINGS_ROW_COUNT;
+        anim->submenu_cursor = (anim->submenu_cursor + SETTINGS_ROW_COUNT - 1) % SETTINGS_ROW_COUNT;
         audio_play_se_by_id(TITLE_SE_CURSOR);
         /* Ease the hand to the new row (FUN_00435710): x=168, y=row·40+168. */
         title_save_dialog_cursor_slide(168.0f,
-                                       (float)anim->submenu_cursor * 40.0f + 168.0f);
+                                       SETTINGS_ROW_Y(anim->submenu_cursor));
     }
     if (held & TITLE_INPUT_DOWN) {
-        anim->submenu_cursor = (anim->submenu_cursor + 7) % SETTINGS_ROW_COUNT;
+        anim->submenu_cursor = (anim->submenu_cursor + 1) % SETTINGS_ROW_COUNT;
         audio_play_se_by_id(TITLE_SE_CURSOR);
         title_save_dialog_cursor_slide(168.0f,
-                                       (float)anim->submenu_cursor * 40.0f + 168.0f);
+                                       SETTINGS_ROW_Y(anim->submenu_cursor));
     }
 
     /* LEFT precedence over RIGHT (engine line 398). */
@@ -357,6 +368,8 @@ static void scene_title_settings_exit_handler(scene_title_anim_t *anim,
     if (anim->submenu_state != 2) return;
     if (anim->settings_dirty != 2 && anim->settings_dirty != 3) return;
 
+    if (anim->settings_dirty == 2)
+        customer_hearts_save();
     if (anim->settings_dirty == 2)
         save_io_commit_slot(-1);       /* FUN_004905a8(-1): the header (the options) → save.dat + _save.dat */
 

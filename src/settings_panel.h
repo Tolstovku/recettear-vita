@@ -12,9 +12,9 @@
  * The engine has ONE render shared by two callers (matching the
  * save_picker precedent):
  *   - the in-game PAUSE Options submenu  (FUN_0048150c → here),
- *     scene_state == 9 → 5 rows
+ *     scene_state == 9 → 5 rows (6 here)
  *   - the TITLE settings submenu         (FUN_0049c644 tail → here),
- *     scene_state == 0 → 6 rows (adds a centered "Clear Save Data")
+ *     scene_state == 0 → 6 rows (7 here; adds a centered "Clear Save Data")
  *
  * The 5-vs-6 row split is decided HERE from g_scene_state (engine
  * FUN_0049c050 L40 `if (DAT_0438b1c0 == 0) row_count = 6`), so both
@@ -31,6 +31,10 @@
  */
 #ifndef OPENRECET_SETTINGS_PANEL_H
 #define OPENRECET_SETTINGS_PANEL_H
+
+/* Distance of the rows.  The original's is 40; "Customer Hearts" is a row more
+ * than it had, and the title's seven only fit into the panel with 35. */
+#define SETTINGS_PANEL_ROW_H(title) ((title) ? 35.0f : 40.0f)
 
 #if defined(_WIN32) || defined(__vita__)
 #ifdef __vita__
