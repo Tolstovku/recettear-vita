@@ -281,7 +281,10 @@ int test_settings_hearts_row(void)
     T_ASSERT_EQ_I(customer_hearts_level(-5), 0);
     T_ASSERT_EQ_I(customer_hearts_level(9), 0);
     T_ASSERT_EQ_I(customer_hearts_level(59), 5);
-    T_ASSERT_EQ_I(customer_hearts_level(32767), 8);
+    T_ASSERT_EQ_I(customer_hearts_level(89), 8);
+    T_ASSERT_EQ_I(customer_hearts_level(99), 9);
+    T_ASSERT_EQ_I(customer_hearts_level(100), 10);
+    T_ASSERT_EQ_I(customer_hearts_level(32767), 10);
     return 0;
 }
 
@@ -311,18 +314,18 @@ int test_hearts_patch_image(void)
     return 0;
 }
 
-/* "0".."8" and the times sign land in their cells of the hint sheet and nowhere else. */
+/* "0".."9" and the times sign land in their cells of the hint sheet and nowhere else. */
 int test_hearts_characters(void)
 {
     static uint8_t px[512 * 512 * 4];
     memset(px, 0x55, sizeof px);
     customer_hearts_patch_image("bmp/data_win.tga", px, 512, 512);
-    int bright[10] = { 0 }, outside = 0, edge = 0;
+    int bright[CUSTOMER_HEARTS_CHARS] = { 0 }, outside = 0, edge = 0;
     for (int y = 0; y < 512; y++)
         for (int x = 0; x < 512; x++) {
             const uint8_t *p = px + 4 * (y * 512 + x);
             const int cx = x - CUSTOMER_HEARTS_CHAR_U, cy = y - CUSTOMER_HEARTS_CHAR_V;
-            if (cx < 0 || cy < 0 || cx >= 10 * CUSTOMER_HEARTS_CHAR_W || cy >= CUSTOMER_HEARTS_CHAR_H) {
+            if (cx < 0 || cy < 0 || cx >= CUSTOMER_HEARTS_CHARS * CUSTOMER_HEARTS_CHAR_W || cy >= CUSTOMER_HEARTS_CHAR_H) {
                 outside += p[0] != 0x55 || p[3] != 0x55;
                 continue;
             }
@@ -331,7 +334,7 @@ int test_hearts_characters(void)
         }
     T_ASSERT_EQ_I(outside, 0);
     T_ASSERT_EQ_I(edge, 0);                              /* no character is cut off */
-    for (int c = 0; c < 10; c++) T_ASSERT(bright[c] > 10);
+    for (int c = 0; c < CUSTOMER_HEARTS_CHARS; c++) T_ASSERT(bright[c] > 10);
     return 0;
 }
 

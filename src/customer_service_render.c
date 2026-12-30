@@ -212,17 +212,21 @@ static void cs_stat_compare(IDirect3DDevice8 *dev, const uint8_t *bank, float x,
  * ends, the gaps are between the drawn edges, all three share one middle line. */
 static void cs_draw_hearts(IDirect3DDevice8 *dev, const struct cs_render_state *s)
 {
-    static const float ink[10][2] = {       /* left and right edge of each character */
-        { 0.0f, 8.2f }, { 0.7f, 5.3f }, { 0.1f, 8.2f }, { 0.1f, 7.9f }, { 0.0f, 8.4f },
-        { 0.2f, 7.8f }, { 0.1f, 8.1f }, { 0.0f, 8.1f }, { 0.0f, 8.2f }, { 0.1f, 6.3f },
+    static const float ink[CUSTOMER_HEARTS_CHARS][2] = {    /* left and right edge */
+        { 0.0f, 8.2f }, { 0.7f, 5.3f }, { 0.1f, 8.2f }, { 0.1f, 7.9f }, { 0.0f, 8.4f }, { 0.2f, 7.8f },
+        { 0.1f, 8.1f }, { 0.0f, 8.1f }, { 0.0f, 8.2f }, { 0.1f, 8.1f }, { 0.1f, 6.3f },
     };
     const sprite_t *hp = &g_sysassets.hpmp_base_tga, *dw = &g_sysassets.data_win_tga;
     if (!customer_hearts_on() || s->hearts < 0 || s->b52c <= 0 || !hp->tex || !dw->tex) return;
     const uint32_t alpha = s->b52c < 32 ? (uint32_t)s->b52c * 8u : 255u;
     const float middle = 432.5f, k = 1.0f / CUSTOMER_HEARTS_CHAR_UNIT;
     float right = 633.5f;
-    for (int i = 0; i < 2; i++) {
-        const int c = i ? 9 : (int)s->hearts;
+    int chars[4], n = 0;                    /* from right to left */
+    int v = (int)s->hearts;
+    do chars[n++] = v % 10; while ((v /= 10) != 0 && n < 3);
+    chars[n++] = CUSTOMER_HEARTS_CHARS - 1;
+    for (int i = 0; i < n; i++) {
+        const int c = chars[i];
         const float u = (float)(CUSTOMER_HEARTS_CHAR_U + CUSTOMER_HEARTS_CHAR_W * c);
         const float src[4] = { u, CUSTOMER_HEARTS_CHAR_V,
                                u + CUSTOMER_HEARTS_CHAR_W, CUSTOMER_HEARTS_CHAR_V + CUSTOMER_HEARTS_CHAR_H };
@@ -230,7 +234,7 @@ static void cs_draw_hearts(IDirect3DDevice8 *dev, const struct cs_render_state *
                                middle - 6.5f - CUSTOMER_HEARTS_CHAR_PAD * k,
                                CUSTOMER_HEARTS_CHAR_W * k, CUSTOMER_HEARTS_CHAR_H * k };
         cs_quad(dev, dw, dst, src, alpha << 24 | 0xffffffu, 0);
-        right -= ink[c][1] - ink[c][0] + (i ? 0.0f : 2.4f);      /* the heart's cell has its own margin */
+        right -= ink[c][1] - ink[c][0] + (i == n - 1 ? 0.0f : 2.4f);      /* the heart's cell has its own margin */
     }
     /* the heart with the shadow the characters have; its weight is in the upper
      * half, so its box sits a little lower than the middle line */

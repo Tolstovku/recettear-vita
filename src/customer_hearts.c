@@ -38,7 +38,7 @@ int customer_hearts_level(int closeness)
     return level > CUSTOMER_HEARTS_MAX ? CUSTOMER_HEARTS_MAX : level;
 }
 
-/* ---- the characters 0..8 and the times sign ---------------------------------------
+/* ---- the characters 0..9 and the times sign ---------------------------------------
  * The button hints ("Item Details") are baked pictures with only the digits
  * 1..4, so these are our own strokes in the same style: thin round lines, white,
  * with a soft shadow to the lower right. Units: a digit is 13 high. Each row is
@@ -83,9 +83,15 @@ static const struct { signed char c; float p[8]; } k_stroke[] = {
     { 8, { 0.8f, 9.4f, 0.8f, 11.2f, 2.2f, 12.2f, 4.1f, 12.2f } },
     { 8, { 4.1f, 12.2f, 6.0f, 12.2f, 7.4f, 11.2f, 7.4f, 9.4f } },
     { 8, { 7.4f, 9.4f, 7.4f, 6.4f, 1.4f, 6.2f, 1.4f, 3.6f } },
+    { 9, { 1.5f, 11.8f, 2.0f, 12.1f, 2.5f, 12.2f, 3.0f, 12.2f } },
+    { 9, { 3.0f, 12.2f, 5.7f, 12.2f, 7.3f, 9.4f, 7.3f, 5.4f } },
+    { 9, { 7.3f, 5.4f, 7.3f, 2.4f, 6.0f, 0.8f, 4.1f, 0.8f } },
+    { 9, { 4.1f, 0.8f, 2.2f, 0.8f, 0.9f, 2.2f, 0.9f, 4.1f } },
+    { 9, { 0.9f, 4.1f, 0.9f, 6.0f, 2.1f, 7.2f, 3.7f, 7.2f } },
+    { 9, { 3.7f, 7.2f, 5.4f, 7.2f, 6.9f, 6.2f, 7.2f, 4.6f } },
     /* the times sign: smaller than a letter x, and half way up the digit */
-    { 9, LINE(0.9f, 4.2f, 5.5f, 8.8f) },
-    { 9, LINE(5.5f, 4.2f, 0.9f, 8.8f) },
+    { 10, LINE(0.9f, 4.2f, 5.5f, 8.8f) },
+    { 10, LINE(5.5f, 4.2f, 0.9f, 8.8f) },
 };
 
 /* squared distance from (x, y) to character c */
@@ -123,7 +129,7 @@ static float ramp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 static void draw_characters(uint8_t *bgra)
 {
     const float k = CUSTOMER_HEARTS_CHAR_UNIT;
-    for (int c = 0; c < 10; ++c)
+    for (int c = 0; c < CUSTOMER_HEARTS_CHARS; ++c)
         for (int y = 0; y < CUSTOMER_HEARTS_CHAR_H; ++y)
             for (int x = 0; x < CUSTOMER_HEARTS_CHAR_W; ++x) {
                 const float u = ((float)x + 0.5f - CUSTOMER_HEARTS_CHAR_PAD) / k;
