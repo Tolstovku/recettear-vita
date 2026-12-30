@@ -186,6 +186,8 @@ void scene_buy_reset(void);
  *   `g_scene_buy_shopmode` — engine `DAT_073a9580` (AE8-only singleton).
  */
 extern sprite_t g_scene_buy_sprites[SCENE_BUY_PAGE_COUNT][SCENE_BUY_SLOT_COUNT];
+/* For a portrait that is wanted now: if its load failed, tries again a few times. */
+void scene_buy_retry_slot(int page, int slot);
 extern sprite_t g_scene_buy_chrname;
 extern sprite_t g_scene_buy_shopmode;
 

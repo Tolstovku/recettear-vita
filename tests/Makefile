@@ -184,7 +184,7 @@ $(addprefix $(OUT)/,$(VITA_SCENARIOS)): $(OUT)/%: vita/%.c $(ENGINE_OBJS) vita/g
 
 # These check single files with the options of the Vita build.
 VITA_MODULES := near_jobs plan_batch vert_jobs pixel_oracle fillcut_core phase_align \
-    level_abilities movie
+    level_abilities movie talk_pictures
 # This one needs a long double of 64 bits, as on the Vita (macOS on ARM).
 ifeq ($(shell uname -s)$(X86),Darwin)
 VITA_MODULES += mapcol
@@ -209,6 +209,9 @@ $(OUT)/phase_align: options := VITA_TIMING_ADAPTER VITA_PHASE_ALIGN
 $(OUT)/phase_align: vita/phase_align.c ../src/vita/timing_adapter.c ../src/tick.c \
                     ../src/call_trace.c ../src/rng.c
 $(OUT)/level_abilities: vita/level_abilities.c ../src/level_abilities.c
+$(OUT)/talk_pictures: private CFLAGS += -D__vita__ -Ivita/shims
+$(OUT)/talk_pictures: options := VITA_PORTRAIT_FAST
+$(OUT)/talk_pictures: vita/talk_pictures.c ../src/story_pictures.c ../src/scene_buy.c
 $(OUT)/movie: vita/movie.c vita/movie/turbojpeg.h
 $(OUT)/movie: private CFLAGS += -Ivita/movie
 # The plain and the fast version of map_collision.c in one program.

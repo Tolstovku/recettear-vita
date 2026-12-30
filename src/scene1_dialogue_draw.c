@@ -17,6 +17,7 @@
 #if defined(_WIN32) || defined(__vita__)
 
 #include "render_quad.h"   /* render_quad_* + <d3d8.h> (IDirect3DDevice8) */
+#include "story_pictures.h"
 #include "sprite.h"        /* sprite_t, sprite_load, sprite_destroy        */
 #include "font_draw.h"     /* font_draw_text (glyph blit)                  */
 #include "sysassets.h"     /* g_sysassets.data_win_tga — the skip-tip atlas */
@@ -43,8 +44,6 @@
  * Reloaded when the driver's script generation changes (iv1_1 → iv1_2). */
 static sprite_t  g_bg[IVE_MAX_NAMES];   /* DAT_073571f0 — bg images (by slot)   */
 static int       g_bg_count   = 0;
-static sprite_t  g_chr[IVE_MAX_NAMES];  /* DAT_0734f9b0 — chr graphics (by slot) */
-static int       g_chr_count  = 0;
 static sprite_t  g_window;              /* DAT_0735dc30 — bmp/ivent/ive_window.tga */
 static sprite_t  g_nameplate;           /* DAT_073a3dd8 — bmp/ivent/chrname.tga    */
 static int       g_ui_loaded  = 0;      /* window+nameplate are script-independent */
@@ -59,10 +58,7 @@ static void free_assets(void)
         sprite_destroy(&g_bg[i]);
     memset(g_bg, 0, sizeof g_bg);
     g_bg_count = 0;
-    for (int i = 0; i < g_chr_count; i++)
-        sprite_destroy(&g_chr[i]);
-    memset(g_chr, 0, sizeof g_chr);
-    g_chr_count = 0;
+    story_pictures_free();
 }
 
 /* FUN_0046bf38 (bg subset): load each parsed bg name into its slot. The engine
@@ -95,14 +91,7 @@ static void ensure_assets(IDirect3DDevice8 *dev, const struct ive_program *prog)
 
     /* chr standee graphics (FUN_0046bf38 third loop): each registered grp name
      * → its slot, with the script-declared W,H as the expected dims. */
-    int nc = prog->n_chrname;
-    if (nc > IVE_MAX_NAMES) nc = IVE_MAX_NAMES;
-    for (int i = 0; i < nc; i++) {
-        if (prog->chrname[i][0] == '\0') continue;
-        if (sprite_load(dev, prog->chrname[i],
-                        (uint32_t)prog->chr_w[i], (uint32_t)prog->chr_h[i], &g_chr[i]))
-            g_chr_count = i + 1;
-    }
+    story_pictures_load(dev, prog);
     g_loaded_gen = gen;
 #if defined(VITA_PERF_TEXT) && VITA_PERF_TEXT
     perf_mem_event("story");
@@ -350,9 +339,9 @@ static void draw_standees(IDirect3DDevice8 *dev,
         int g = s->field[IVE_ST_GRAPHIC];
         if (g < 0 || g >= prog->n_chrname || prog->chrname[g][0] == '\0')
             continue;                                  /* no graphic registered */
-        if (g >= g_chr_count || g_chr[g].tex == NULL)
+        const sprite_t *tex = story_picture(g);
+        if (tex == NULL)
             continue;                                  /* texture failed to load */
-        const sprite_t *tex = &g_chr[g];
         float w = (float)prog->chr_w[g];
         float h = (float)prog->chr_h[g];
 #if defined(VITA_PORTRAIT_FAST) && VITA_PORTRAIT_FAST
@@ -654,6 +643,21 @@ static void draw_skip_tip(IDirect3DDevice8 *dev, const struct ive_runtime *rt)
     render_quad_flush(dev);
 }
 
+/* A figure on the screen whose picture failed to load gets a few more chances. */
+static void retry_standees(IDirect3DDevice8 *dev, const struct ive_runtime *rt,
+                           const struct ive_program *prog)
+{
+    for (int i = 0; i < IVE_STANDEE_COUNT; i++) {
+        const struct ive_standee *s = &rt->scene.standees[i];
+        const int g = s->field[IVE_ST_GRAPHIC];
+        if (s->field[IVE_ST_ACTIVE] == 0 || story_picture(g) != NULL) continue;
+        if (!story_picture_retry(dev, prog, g)) continue;
+#if defined(VITA_PORTRAIT_FAST) && VITA_PORTRAIT_FAST
+        portrait_fast_forget();     /* the new pixels can have an old address */
+#endif
+    }
+}
+
 void scene1_dialogue_draw(IDirect3DDevice8 *dev)
 {
     const struct ive_runtime *rt = scene1_intro_dialogue_runtime();
@@ -664,6 +668,7 @@ void scene1_dialogue_draw(IDirect3DDevice8 *dev)
         return;
 
     ensure_assets(dev, prog);
+    retry_standees(dev, rt, prog);
 
 #if defined(VITA_WIDE_STORY) && VITA_WIDE_STORY
     /* Only a room picture that is wide has the 4:3 clip open: 0 on every 4:3

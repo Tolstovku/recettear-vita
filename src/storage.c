@@ -633,6 +633,7 @@ static int data_stream_read(size_t offset, size_t length, void *dst_)
     uint8_t *dst       = (uint8_t *)dst_;
     size_t   remaining = length;
     size_t   cur       = offset;
+    int      reopened  = 0;
 
     while (remaining > 0) {
         int    file_idx = (int)(cur / LNKDATAS_CHUNK_SIZE);
@@ -652,13 +653,22 @@ static int data_stream_read(size_t offset, size_t length, void *dst_)
             g_data_fp_index = file_idx;
         }
 
-        if (fseek(g_data_fp, (long)file_off, SEEK_SET) != 0) return 0;
+        const int seek_ok = fseek(g_data_fp, (long)file_off, SEEK_SET) == 0;
 
         size_t chunk_avail = LNKDATAS_CHUNK_SIZE - file_off;
         size_t take        = remaining < chunk_avail ? remaining : chunk_avail;
 
-        size_t got = fread(dst, 1, take, g_data_fp);
-        if (got != take) return 0;
+        size_t got = seek_ok ? fread(dst, 1, take, g_data_fp) : 0;
+        if (got != take) {
+            /* The kept file may have died (the console slept): never keep it,
+             * and read this part once more from a newly opened one. */
+            fclose(g_data_fp);
+            g_data_fp       = NULL;
+            g_data_fp_index = -1;
+            if (reopened) return 0;
+            reopened = 1;
+            continue;
+        }
 
         dst       += got;
         remaining -= got;

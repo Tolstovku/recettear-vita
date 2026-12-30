@@ -263,6 +263,7 @@ void customer_service_render_chars(IDirect3DDevice8 *dev)
 #endif
         int lflat = s.b54c;
         if (lflat >= 0 && lflat < SCENE_BUY_PAGE_COUNT * SCENE_BUY_SLOT_COUNT) {
+            scene_buy_retry_slot(lflat / 10, lflat % 10);
             const sprite_t *spr = &g_scene_buy_sprites[lflat / 10][lflat % 10];
 #if defined(VITA_PORTRAIT_FAST) && VITA_PORTRAIT_FAST
             spr = portrait_fast_pick(spr, 0, lflat);
@@ -278,6 +279,7 @@ void customer_service_render_chars(IDirect3DDevice8 *dev)
 #endif
         int rflat = s.b550 + s.b56c * 10;
         if (rflat >= 0 && rflat < SCENE_BUY_PAGE_COUNT * SCENE_BUY_SLOT_COUNT) {
+            scene_buy_retry_slot(rflat / 10, rflat % 10);
             const sprite_t *spr = &g_scene_buy_sprites[rflat / 10][rflat % 10];
 #if defined(VITA_PORTRAIT_FAST) && VITA_PORTRAIT_FAST
             spr = portrait_fast_pick(spr, 1, rflat);

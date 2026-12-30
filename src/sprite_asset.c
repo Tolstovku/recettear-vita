@@ -183,17 +183,9 @@ int sprite_asset_load(const char *loose_path, const char *entry, sprite_image *i
 #if SPRITE_FAIL_MEMO
     if (have_key) {
         storage_asset_lock();
-        if (!decoded) {
-            if (g_fail_count >= SPRITE_FAIL_MAX)
-                sprite_memo_prune_stale_locked(gen);
-            if (g_fail_count < SPRITE_FAIL_MAX &&
-                sprite_memo_find_locked(key, gen) < 0) {
-                memcpy(g_fail_key[g_fail_count], key, strlen(key) + 1u);
-                g_fail_gen[g_fail_count] = gen;
-                g_fail_count++;
-                g_fail_inserts++;
-            }
-        } else {
+        /* A file that is in the archive but failed to read or decode is not
+         * listed: the cause can be a short lack of memory or a dead file. */
+        if (decoded) {
             sprite_memo_remove_locked(key);
         }
         storage_asset_unlock();

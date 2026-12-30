@@ -13,6 +13,7 @@
 #include <string.h>
 
 #include "worker_load.h"
+#include "picture_retry.h"
 
 /* ─── module state ────────────────────────────────────────────────────── */
 
@@ -220,6 +221,23 @@ sprite_t g_scene_buy_chrname;
 sprite_t g_scene_buy_shopmode;
 
 static IDirect3DDevice8 *g_scene_buy_dev = 0;
+static unsigned s_retry_calls[SCENE_BUY_PAGE_COUNT][SCENE_BUY_SLOT_COUNT];
+
+void scene_buy_retry_slot(int page, int slot)
+{
+    /* type 0 = the page was not loaded yet or is released: nothing to repair */
+    if (scene_buy_slot_pool_type(page, slot) == 0) return;
+    sprite_t *s = &g_scene_buy_sprites[page][slot];
+    if (s->tex || !g_scene_buy_dev || g_scene_buy_names[page][slot][0] == '\0') return;
+    if (!picture_retry_due(&s_retry_calls[page][slot])) return;
+    char path[256];
+    const int n = snprintf(path, sizeof path, g_scene_buy_path_fmt, g_scene_buy_names[page][slot]);
+    if (n < 0 || (size_t)n >= sizeof path) return;
+    if (!sprite_load(g_scene_buy_dev, path, 0x200, 0x200, s)) return;
+#if defined(VITA_PORTRAIT_FAST) && VITA_PORTRAIT_FAST
+    portrait_fast_forget();     /* the new pixels can have an old address */
+#endif
+}
 
 /* AE8 Win32 wrapper: per-page-0 sprites for the dynamic range, plus
  * the two AE8-only singletons. */
@@ -230,6 +248,7 @@ static int win32_load_fn_ae8(const char *path, int slot, int w, int h,
     sprite_t *dst;
     if (slot >= 0 && slot < SCENE_BUY_SLOT_COUNT) {
         dst = &g_scene_buy_sprites[0][slot];
+        s_retry_calls[0][slot] = 0;
     } else if (slot == SCENE_BUY_AE8_SLOT_CHRNAME) {
         dst = &g_scene_buy_chrname;
     } else if (slot == SCENE_BUY_AE8_SLOT_SHOPMODE) {
@@ -250,6 +269,7 @@ static int win32_load_fn_b13(const char *path, int slot, int w, int h,
     int page = g_scene_buy_current_page;
     if (page < 0 || page >= SCENE_BUY_PAGE_COUNT)  return 0;
     if (slot < 0 || slot >= SCENE_BUY_SLOT_COUNT)  return 0;
+    s_retry_calls[page][slot] = 0;
     return sprite_load(dev, path, (uint32_t)w, (uint32_t)h,
                         &g_scene_buy_sprites[page][slot]);
 }
