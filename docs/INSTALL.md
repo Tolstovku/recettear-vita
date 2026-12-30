@@ -31,7 +31,7 @@ tested. All versions: [Tested with](../README.md#tested-with).
 From the [newest release](https://github.com/Tolstovku/recettear-vita/releases/latest) take:
 
 - `Recettear-Vita.vpk`, the program for the Vita
-- `Recettear-Vita-1.0.zip`, which contains `prepare`
+- `Recettear-Vita-1.1.zip`, which contains `prepare`
 
 You do not need the two "Source code" files. They are for developers.
 

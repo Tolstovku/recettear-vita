@@ -36,20 +36,29 @@ original 4:3 picture.*
 - **The whole game.** The story, the shop, the town and its guilds, the Hall of
   Trials and all five dungeons, all eight adventurers, the ending, New Game+,
   Endless Mode, the Survival modes and Boss Rush.
+- **About 60 frames per second** on the Vita at its normal clock speed. See
+  [Performance](#performance) for what has been measured.
+- **Music, sound effects, voices and the opening movie** from your copy.
+- **The original save format.** The save file has the same layout as the PC
+  version's.
+- **No extra plugins** and no overclocking needed.
+
+## Improvements over the original
+
+The rules of the game are the same as in the PC version. These things are new:
+
 - **Real widescreen** in the dungeons and in the shop, also while you sell and
   during story scenes in the shop. The picture is not stretched or cut: you see
   more to the left and right.
-- **About 60 frames per second** on the Vita at its normal clock speed. See
-  [Performance](#performance) for what has been measured.
+- **Customer Hearts.** See how much a customer likes you: a heart and a number
+  from 0 to 10 while you trade with them. The original keeps this number hidden.
+  It is off at first. Turn it on under **Options > Customer Hearts**, in the
+  title menu or in the pause menu.
 - **Vita buttons in the game's texts.** Where the PC version says "Button 1",
   this one shows the button you press. If you change the controls, the texts
   change too.
 - **Skills on their own buttons.** L, R and the right stick start an
   adventurer's skills directly.
-- **Music, sound effects, voices and the opening movie** from your copy.
-- **The original save format.** The save file has the same layout as the PC
-  version's.
-- **No extra plugins** and no overclocking needed.
 
 ## Status
 

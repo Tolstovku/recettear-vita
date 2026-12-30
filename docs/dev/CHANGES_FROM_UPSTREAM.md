@@ -15,6 +15,7 @@ documents. If you work on OpenRecet, the fixes below may be useful there too.
 | `vita/` | the Vita layer, see [Architecture](ARCHITECTURE.md) |
 | `button_hint.c` | names of the Vita buttons in texts and pictures |
 | `customer_hearts.c` | the option "Customer Hearts" (default OFF): heart and "xN" while a customer is at the counter; not in the original game |
+| `story_pictures.c` | the figures of a story scene: a picture that is named twice is loaded once, a failed one is tried again |
 | `level_abilities.c` | loads the text of the "Level Abilities" page from `lvab.dat` |
 | `tear_pages.c` | two of Tear's information pages (news, advance orders) |
 | `sprite_asset.c`, `sprite_image.c`, `vita_sprite.c` | loading pictures without Direct3D |
@@ -107,6 +108,8 @@ documents. If you work on OpenRecet, the fixes below may be useful there too.
   start (`0x437001`).
 - `scene_map_meshes.c`: an enlarged shop shows the right room.
 - Title cards of 30 bosses in dungeons 2 to 4.
+- `storage.c`, `sprite_asset.c`, `scene_buy.c`: a picture that could not be read is read
+  again. Before, one failed read could hide a talk portrait until the game was restarted.
 - `encyclopedia.c`: the description and price under the list belong to the marked
   item in every category, not only in the first (`0x49fe55`).
 - `scene_guild.c`: the menu stays visible during talks without a background

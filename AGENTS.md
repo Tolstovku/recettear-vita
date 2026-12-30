@@ -30,7 +30,7 @@ make -C tests                           # unit tests, no Vita needed
 ./build.sh --vpk-only                   # compile the program, no game copy needed
 ./build.sh "/path/to/Recettear"         # program and data
 ./prepare.sh "/path/to/Recettear"       # only the data; this is what players use
-python3 tools/pack_release.py 1.0       # the ZIP for players: only prepare, no build files
+python3 tools/pack_release.py 1.1       # the ZIP for players: only prepare, no build files
 ```
 
 `cmake -S src/vita` without options is the player build. Options that start with
