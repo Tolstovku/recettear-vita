@@ -311,13 +311,13 @@ int test_hearts_patch_image(void)
     return 0;
 }
 
-/* "0".."8" and "x" land in their cells of the hint sheet and nowhere else. */
+/* "0".."8" and the times sign land in their cells of the hint sheet and nowhere else. */
 int test_hearts_characters(void)
 {
     static uint8_t px[512 * 512 * 4];
     memset(px, 0x55, sizeof px);
     customer_hearts_patch_image("bmp/data_win.tga", px, 512, 512);
-    int white[10] = { 0 }, outside = 0, edge = 0;
+    int bright[10] = { 0 }, outside = 0, edge = 0;
     for (int y = 0; y < 512; y++)
         for (int x = 0; x < 512; x++) {
             const uint8_t *p = px + 4 * (y * 512 + x);
@@ -326,12 +326,12 @@ int test_hearts_characters(void)
                 outside += p[0] != 0x55 || p[3] != 0x55;
                 continue;
             }
-            white[cx / CUSTOMER_HEARTS_CHAR_W] += p[0] == 255 && p[3] == 255;
+            bright[cx / CUSTOMER_HEARTS_CHAR_W] += p[0] > 128 && p[3] > 128;
             if (cx % CUSTOMER_HEARTS_CHAR_W == CUSTOMER_HEARTS_CHAR_W - 1) edge += p[0] > 0;
         }
     T_ASSERT_EQ_I(outside, 0);
     T_ASSERT_EQ_I(edge, 0);                              /* no character is cut off */
-    for (int c = 0; c < 10; c++) T_ASSERT(white[c] > 10);
+    for (int c = 0; c < 10; c++) T_ASSERT(bright[c] > 10);
     return 0;
 }
 

@@ -2,7 +2,7 @@
 #define OPENRECET_CUSTOMER_HEARTS_H
 
 /* Our own addition, not in the original game: "Customer Hearts" in the Options.
- * ON shows a heart and "xN" while a customer is at the counter; N is the full
+ * ON shows a heart and "times N" while a customer is at the counter; N is the full
  * levels (0..8) of the relationship the game keeps anyway.  It only reads, so
  * no game result depends on it.  The setting has its own small file because
  * save.dat must stay the original's. */
@@ -31,7 +31,7 @@ int customer_hearts_level(int closeness);
 #define CUSTOMER_HEART_H 21
 void customer_hearts_patch_image(const char *name, uint8_t *bgra, uint32_t width, uint32_t height);
 
-/* "0".."8" and "x" (number 9) in bmp/data_win.tga, in the style of the button
+/* "0".."8" and the times sign (number 9) in bmp/data_win.tga, in the style of the button
  * hints there and at their size: cells of CHAR_W x CHAR_H, CHAR_UNIT pixels to a unit (a digit is
  * 13 units high), the character CHAR_PAD from the cell's corner. */
 #define CUSTOMER_HEARTS_CHAR_U    290

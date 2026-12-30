@@ -206,27 +206,41 @@ static void cs_stat_compare(IDirect3DDevice8 *dev, const uint8_t *bank, float x,
     }
 }
 
-/* Ours (customer_hearts.h): heart and "xN" over the "Item Details" hint, on the
- * portraits and under every window.  Comes and goes with the right portrait. */
+/* Ours (customer_hearts.h): heart, times sign and number over the "Item Details"
+ * hint, on the portraits and under every window.  Comes and goes with the right
+ * portrait.  Set as one group from the right: the number ends where the hint
+ * ends, the gaps are between the drawn edges, all three share one middle line. */
 static void cs_draw_hearts(IDirect3DDevice8 *dev, const struct cs_render_state *s)
 {
+    static const float ink[10][2] = {       /* left and right edge of each character */
+        { 0.0f, 8.2f }, { 0.7f, 5.3f }, { 0.1f, 8.2f }, { 0.1f, 7.9f }, { 0.0f, 8.4f },
+        { 0.2f, 7.8f }, { 0.1f, 8.1f }, { 0.0f, 8.1f }, { 0.0f, 8.2f }, { 0.1f, 6.3f },
+    };
     const sprite_t *hp = &g_sysassets.hpmp_base_tga, *dw = &g_sysassets.data_win_tga;
     if (!customer_hearts_on() || s->hearts < 0 || s->b52c <= 0 || !hp->tex || !dw->tex) return;
-    const uint32_t col = (s->b52c < 32 ? (uint32_t)s->b52c * 8u : 255u) << 24 | 0xffffffu;
+    const uint32_t alpha = s->b52c < 32 ? (uint32_t)s->b52c * 8u : 255u;
+    const float middle = 432.5f, k = 1.0f / CUSTOMER_HEARTS_CHAR_UNIT;
+    float right = 633.5f;
+    for (int i = 0; i < 2; i++) {
+        const int c = i ? 9 : (int)s->hearts;
+        const float u = (float)(CUSTOMER_HEARTS_CHAR_U + CUSTOMER_HEARTS_CHAR_W * c);
+        const float src[4] = { u, CUSTOMER_HEARTS_CHAR_V,
+                               u + CUSTOMER_HEARTS_CHAR_W, CUSTOMER_HEARTS_CHAR_V + CUSTOMER_HEARTS_CHAR_H };
+        const float dst[4] = { right - ink[c][1] - CUSTOMER_HEARTS_CHAR_PAD * k,
+                               middle - 6.5f - CUSTOMER_HEARTS_CHAR_PAD * k,
+                               CUSTOMER_HEARTS_CHAR_W * k, CUSTOMER_HEARTS_CHAR_H * k };
+        cs_quad(dev, dw, dst, src, alpha << 24 | 0xffffffu, 0);
+        right -= ink[c][1] - ink[c][0] + (i ? 0.0f : 2.4f);      /* the heart's cell has its own margin */
+    }
+    /* the heart with the shadow the characters have; its weight is in the upper
+     * half, so its box sits a little lower than the middle line */
+    const float w = 24.0f, h = w * CUSTOMER_HEART_H / CUSTOMER_HEART_W;
     const float src[4] = { CUSTOMER_HEART_U, CUSTOMER_HEART_V,
                            CUSTOMER_HEART_U + CUSTOMER_HEART_W, CUSTOMER_HEART_V + CUSTOMER_HEART_H };
-    const float dst[4] = { 581.0f, 420.0f, 28.0f, 23.5f };
-    cs_quad(dev, hp, dst, src, col, 0);
-    const float k = 1.0f / CUSTOMER_HEARTS_CHAR_UNIT;      /* digits 13 high, as in the hint */
-    for (int i = 0; i < 2; i++) {
-        const float u = (float)(CUSTOMER_HEARTS_CHAR_U + CUSTOMER_HEARTS_CHAR_W * (i ? s->hearts : 9));
-        const float csrc[4] = { u, CUSTOMER_HEARTS_CHAR_V,
-                                u + CUSTOMER_HEARTS_CHAR_W, CUSTOMER_HEARTS_CHAR_V + CUSTOMER_HEARTS_CHAR_H };
-        const float cdst[4] = { (i ? 623.0f : 613.0f) - CUSTOMER_HEARTS_CHAR_PAD * k,
-                                426.0f - CUSTOMER_HEARTS_CHAR_PAD * k,
-                                CUSTOMER_HEARTS_CHAR_W * k, CUSTOMER_HEARTS_CHAR_H * k };
-        cs_quad(dev, dw, cdst, csrc, col, 0);
-    }
+    const float heart[4] = { right - w, middle - h / 2 + 0.7f, w, h };
+    const float shade[4] = { heart[0] + 1.6f, heart[1] + 1.6f, w, h };
+    cs_quad(dev, hp, shade, src, (alpha * 2 / 5) << 24, 0);
+    cs_quad(dev, hp, heart, src, alpha << 24 | 0xffffffu, 0);
 }
 
 /* ── FUN_0046602e — character art + letterbox + bubble + offer panel ──────────

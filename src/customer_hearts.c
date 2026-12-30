@@ -38,7 +38,7 @@ int customer_hearts_level(int closeness)
     return level > CUSTOMER_HEARTS_MAX ? CUSTOMER_HEARTS_MAX : level;
 }
 
-/* ---- the characters "x" and 0..8 ---------------------------------------
+/* ---- the characters 0..8 and the times sign ---------------------------------------
  * The button hints ("Item Details") are baked pictures with only the digits
  * 1..4, so these are our own strokes in the same style: thin round lines, white,
  * with a soft shadow to the lower right. Units: a digit is 13 high. Each row is
@@ -83,8 +83,9 @@ static const struct { signed char c; float p[8]; } k_stroke[] = {
     { 8, { 0.8f, 9.4f, 0.8f, 11.2f, 2.2f, 12.2f, 4.1f, 12.2f } },
     { 8, { 4.1f, 12.2f, 6.0f, 12.2f, 7.4f, 11.2f, 7.4f, 9.4f } },
     { 8, { 7.4f, 9.4f, 7.4f, 6.4f, 1.4f, 6.2f, 1.4f, 3.6f } },
-    { 9, LINE(1.0f, 4.2f, 7.0f, 12.2f) },                          /* x */
-    { 9, LINE(6.8f, 4.2f, 0.8f, 12.2f) },
+    /* the times sign: smaller than a letter x, and half way up the digit */
+    { 9, LINE(0.9f, 4.2f, 5.5f, 8.8f) },
+    { 9, LINE(5.5f, 4.2f, 0.9f, 8.8f) },
 };
 
 /* squared distance from (x, y) to character c */
