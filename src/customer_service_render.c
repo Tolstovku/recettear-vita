@@ -217,13 +217,13 @@ static void cs_draw_hearts(IDirect3DDevice8 *dev, const struct cs_render_state *
                            CUSTOMER_HEART_U + CUSTOMER_HEART_W, CUSTOMER_HEART_V + CUSTOMER_HEART_H };
     const float dst[4] = { 581.0f, 420.0f, 28.0f, 23.5f };
     cs_quad(dev, hp, dst, src, col, 0);
-    const float k = 14.0f / (13.0f * CUSTOMER_HEARTS_CHAR_UNIT);    /* digits 14 high */
+    const float k = 1.0f / CUSTOMER_HEARTS_CHAR_UNIT;      /* digits 13 high, as in the hint */
     for (int i = 0; i < 2; i++) {
         const float u = (float)(CUSTOMER_HEARTS_CHAR_U + CUSTOMER_HEARTS_CHAR_W * (i ? s->hearts : 9));
         const float csrc[4] = { u, CUSTOMER_HEARTS_CHAR_V,
                                 u + CUSTOMER_HEARTS_CHAR_W, CUSTOMER_HEARTS_CHAR_V + CUSTOMER_HEARTS_CHAR_H };
-        const float cdst[4] = { (i ? 623.0f : 612.0f) - CUSTOMER_HEARTS_CHAR_PAD * k,
-                                425.0f - CUSTOMER_HEARTS_CHAR_PAD * k,
+        const float cdst[4] = { (i ? 623.0f : 613.0f) - CUSTOMER_HEARTS_CHAR_PAD * k,
+                                426.0f - CUSTOMER_HEARTS_CHAR_PAD * k,
                                 CUSTOMER_HEARTS_CHAR_W * k, CUSTOMER_HEARTS_CHAR_H * k };
         cs_quad(dev, dw, cdst, csrc, col, 0);
     }

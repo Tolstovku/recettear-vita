@@ -114,6 +114,8 @@ static float stroke_dist2(int c, float x, float y)
     return best;
 }
 
+#define CHAR_HALF 0.82f     /* half a line: the ink of the hints' own "2" and "3" */
+
 static float ramp(float v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
 
 /* bmp/data_win.tga, the sheet of the button hints: its lower right is empty */
@@ -125,12 +127,13 @@ static void draw_characters(uint8_t *bgra)
             for (int x = 0; x < CUSTOMER_HEARTS_CHAR_W; ++x) {
                 const float u = ((float)x + 0.5f - CUSTOMER_HEARTS_CHAR_PAD) / k;
                 const float v = ((float)y + 0.5f - CUSTOMER_HEARTS_CHAR_PAD) / k;
-                const float body = ramp(0.5f + (0.76f - sqrtf(stroke_dist2(c, u, v))) * k);
+                const float body = ramp(0.5f + (CHAR_HALF - sqrtf(stroke_dist2(c, u, v))) * k);
                 const float dark = 0.6f * ramp((2.0f - sqrtf(stroke_dist2(c, u - 1.9f, v - 1.9f))) / 1.6f);
                 const float a = body + dark * (1 - body);
                 uint8_t *d = bgra + 4 * ((CUSTOMER_HEARTS_CHAR_V + y) * 512
                                          + CUSTOMER_HEARTS_CHAR_U + c * CUSTOMER_HEARTS_CHAR_W + x);
-                d[0] = d[1] = d[2] = a > 0 ? (uint8_t)(255 * body / a + 0.5f) : 0;
+                /* as in the hints, the edge of a line is grey as well as thin */
+                d[0] = d[1] = d[2] = (uint8_t)(255 * body + 0.5f);
                 d[3] = (uint8_t)(255 * a + 0.5f);
             }
 }

@@ -32,13 +32,13 @@ int customer_hearts_level(int closeness);
 void customer_hearts_patch_image(const char *name, uint8_t *bgra, uint32_t width, uint32_t height);
 
 /* "0".."8" and "x" (number 9) in bmp/data_win.tga, in the style of the button
- * hints there: cells of CHAR_W x CHAR_H, CHAR_UNIT pixels to a unit (a digit is
+ * hints there and at their size: cells of CHAR_W x CHAR_H, CHAR_UNIT pixels to a unit (a digit is
  * 13 units high), the character CHAR_PAD from the cell's corner. */
 #define CUSTOMER_HEARTS_CHAR_U    290
 #define CUSTOMER_HEARTS_CHAR_V    440
-#define CUSTOMER_HEARTS_CHAR_W    22
-#define CUSTOMER_HEARTS_CHAR_H    32
-#define CUSTOMER_HEARTS_CHAR_UNIT 1.6f
+#define CUSTOMER_HEARTS_CHAR_W    16
+#define CUSTOMER_HEARTS_CHAR_H    20
+#define CUSTOMER_HEARTS_CHAR_UNIT 1.0f
 #define CUSTOMER_HEARTS_CHAR_PAD  2.0f
 
 #endif
